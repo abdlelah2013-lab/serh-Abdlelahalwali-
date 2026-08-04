@@ -92,13 +92,14 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MedicalCenterTheme {
-                val app = LocalContext.current.applicationContext as MedicalApp
-                val repository = app.repository
-                val factory = MedicalViewModelFactory(repository)
-                val mainViewModel: MainViewModel = viewModel(factory = factory)
-                val isAuthenticated by mainViewModel.isAuthenticated.collectAsStateWithLifecycle()
+            val app = LocalContext.current.applicationContext as MedicalApp
+            val repository = app.repository
+            val factory = MedicalViewModelFactory(repository)
+            val mainViewModel: MainViewModel = viewModel(factory = factory)
+            val isAuthenticated by mainViewModel.isAuthenticated.collectAsStateWithLifecycle()
+            val isDarkMode by mainViewModel.isDarkMode.collectAsStateWithLifecycle()
 
+            MedicalCenterTheme(darkTheme = isDarkMode) {
                 if (isAuthenticated) {
                     MedicalAppContent(mainViewModel)
                 } else {
@@ -206,6 +207,7 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
     val selectedTab by mainViewModel.selectedTab.collectAsStateWithLifecycle()
     val searchQuery by mainViewModel.searchQuery.collectAsStateWithLifecycle()
     val userMessage by mainViewModel.userMessage.collectAsStateWithLifecycle()
+    val isDarkMode by mainViewModel.isDarkMode.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -412,7 +414,10 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
                         )
                     }
                     7 -> {
-                        SettingsScreen()
+                        SettingsScreen(
+                            isDarkMode = isDarkMode,
+                            onDarkModeToggle = { mainViewModel.toggleDarkMode(it) }
+                        )
                     }
                 }
             }

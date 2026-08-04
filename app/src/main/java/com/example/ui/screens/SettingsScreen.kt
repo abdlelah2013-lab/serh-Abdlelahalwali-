@@ -38,8 +38,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SettingsScreen() {
-    var darkMode by remember { mutableStateOf(false) }
+fun SettingsScreen(
+    isDarkMode: Boolean,
+    onDarkModeToggle: (Boolean) -> Unit
+) {
     var notifications by remember { mutableStateOf(true) }
 
     LazyColumn(
@@ -59,9 +61,9 @@ fun SettingsScreen() {
             SettingsCategory(title = "التفضيلات العامة") {
                 SettingsToggleItem(
                     icon = Icons.Default.ColorLens,
-                    title = "الوضع الداكن (قيد التطوير)",
-                    checked = darkMode,
-                    onCheckedChange = { darkMode = it }
+                    title = "الوضع الداكن",
+                    checked = isDarkMode,
+                    onCheckedChange = onDarkModeToggle
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsToggleItem(

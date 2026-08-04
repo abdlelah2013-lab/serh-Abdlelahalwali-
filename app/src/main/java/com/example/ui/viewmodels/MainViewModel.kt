@@ -19,8 +19,15 @@ class MainViewModel : ViewModel() {
     private val _isAuthenticated = MutableStateFlow(false)
     val isAuthenticated: StateFlow<Boolean> = _isAuthenticated.asStateFlow()
 
+    private val _isDarkMode = MutableStateFlow(false)
+    val isDarkMode: StateFlow<Boolean> = _isDarkMode.asStateFlow()
+
     fun setAuthenticated(value: Boolean) {
         _isAuthenticated.update { value }
+    }
+
+    fun toggleDarkMode(enabled: Boolean) {
+        _isDarkMode.update { enabled }
     }
 
     fun selectTab(index: Int) {
