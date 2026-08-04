@@ -16,6 +16,13 @@ class MainViewModel : ViewModel() {
     private val _userMessage = MutableStateFlow<String?>(null)
     val userMessage: StateFlow<String?> = _userMessage.asStateFlow()
 
+    private val _isAuthenticated = MutableStateFlow(false)
+    val isAuthenticated: StateFlow<Boolean> = _isAuthenticated.asStateFlow()
+
+    fun setAuthenticated(value: Boolean) {
+        _isAuthenticated.update { value }
+    }
+
     fun selectTab(index: Int) {
         _selectedTab.update { index }
         _searchQuery.update { "" } // Clear search when changing tabs
