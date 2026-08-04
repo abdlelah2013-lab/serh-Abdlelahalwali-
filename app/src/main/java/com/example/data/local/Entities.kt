@@ -66,3 +66,17 @@ data class AppointmentEntity(
     val status: String, // "مؤكد", "قيد الانتظار", "مكتمل", "ملغى"
     val notes: String? = null
 )
+
+@Entity(tableName = "lab_results")
+data class LabResultEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val patientId: Long,
+    val patientName: String,
+    val testName: String,
+    val resultValue: String,
+    val normalRange: String,
+    val date: String,
+    val doctorName: String,
+    val status: String // "نهائي", "مبدئي", "قيد المعالجة"
+)

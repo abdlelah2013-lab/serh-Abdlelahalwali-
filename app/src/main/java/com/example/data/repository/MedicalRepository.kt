@@ -8,6 +8,8 @@ import com.example.data.local.InvoiceDao
 import com.example.data.local.InvoiceEntity
 import com.example.data.local.MedicationDao
 import com.example.data.local.MedicationEntity
+import com.example.data.local.LabResultDao
+import com.example.data.local.LabResultEntity
 import com.example.data.local.PatientDao
 import com.example.data.local.PatientEntity
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +31,8 @@ class MedicalRepository(
     private val employeeDao: EmployeeDao,
     private val medicationDao: MedicationDao,
     private val invoiceDao: InvoiceDao,
-    private val appointmentDao: AppointmentDao
+    private val appointmentDao: AppointmentDao,
+    private val labResultDao: LabResultDao
 ) {
 
     val allPatients: Flow<List<PatientEntity>> = patientDao.getAllPatients()
@@ -38,6 +41,7 @@ class MedicalRepository(
     val lowStockMedications: Flow<List<MedicationEntity>> = medicationDao.getLowStockMedications()
     val allInvoices: Flow<List<InvoiceEntity>> = invoiceDao.getAllInvoices()
     val allAppointments: Flow<List<AppointmentEntity>> = appointmentDao.getAllAppointments()
+    val allLabResults: Flow<List<LabResultEntity>> = labResultDao.getAllLabResults()
 
     suspend fun getDashboardStats(): DashboardStats = withContext(Dispatchers.IO) {
         val patientsCount = patientDao.getCount()
@@ -122,6 +126,14 @@ class MedicalRepository(
 
     suspend fun deleteAppointment(id: Long) = withContext(Dispatchers.IO) {
         appointmentDao.deleteAppointmentById(id)
+    }
+
+    suspend fun insertLabResult(labResult: LabResultEntity) = withContext(Dispatchers.IO) {
+        labResultDao.insertLabResult(labResult)
+    }
+
+    suspend fun deleteLabResult(id: Long) = withContext(Dispatchers.IO) {
+        labResultDao.deleteLabResultById(id)
     }
 
     // Initial Demo Data Pre-population

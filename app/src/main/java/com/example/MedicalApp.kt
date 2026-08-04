@@ -12,7 +12,8 @@ class MedicalApp : Application() {
             database.employeeDao(),
             database.medicationDao(),
             database.invoiceDao(),
-            database.appointmentDao()
+            database.appointmentDao(),
+            database.labResultDao()
         )
     }
 }

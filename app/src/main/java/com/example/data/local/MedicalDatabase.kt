@@ -11,9 +11,10 @@ import androidx.room.RoomDatabase
         EmployeeEntity::class,
         MedicationEntity::class,
         InvoiceEntity::class,
-        AppointmentEntity::class
+        AppointmentEntity::class,
+        LabResultEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class MedicalDatabase : RoomDatabase() {
@@ -23,6 +24,7 @@ abstract class MedicalDatabase : RoomDatabase() {
     abstract fun medicationDao(): MedicationDao
     abstract fun invoiceDao(): InvoiceDao
     abstract fun appointmentDao(): AppointmentDao
+    abstract fun labResultDao(): LabResultDao
 
     companion object {
         @Volatile
@@ -34,7 +36,9 @@ abstract class MedicalDatabase : RoomDatabase() {
                     context.applicationContext,
                     MedicalDatabase::class.java,
                     "medical_center_db"
-                ).build()
+                )
+                .fallbackToDestructiveMigration()
+                .build()
                 INSTANCE = instance
                 instance
             }

@@ -111,3 +111,15 @@ interface AppointmentDao {
     @Query("DELETE FROM appointments WHERE id = :id")
     suspend fun deleteAppointmentById(id: Long)
 }
+
+@Dao
+interface LabResultDao {
+    @Query("SELECT * FROM lab_results ORDER BY date DESC")
+    fun getAllLabResults(): Flow<List<LabResultEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLabResult(labResult: LabResultEntity)
+
+    @Query("DELETE FROM lab_results WHERE id = :id")
+    suspend fun deleteLabResultById(id: Long)
+}
