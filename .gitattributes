@@ -1,0 +1,2 @@
+# Force Gradle wrapper jar to be binary
+gradle/wrapper/gradle-wrapper.jar binary
