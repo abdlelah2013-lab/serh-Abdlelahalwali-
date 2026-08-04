@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,10 +47,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.MedicationEntity
 
 @Composable
@@ -147,10 +151,24 @@ fun PharmacyScreen(
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "لا توجد أدوية مطابقة في الصيدلية",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = Color.Gray)
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_pharmacy_empty_1785885490081),
+                            contentDescription = null,
+                            modifier = Modifier.size(180.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "لا توجد أدوية مطابقة في الصيدلية",
+                            style = MaterialTheme.typography.titleMedium.copy(color = Color.Gray),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "تأكد من كتابة الاسم بشكل صحيح أو أضف دواءً جديداً",
+                            style = MaterialTheme.typography.bodySmall.copy(color = Color.Gray)
+                        )
+                    }
                 }
             } else {
                 LazyColumn(

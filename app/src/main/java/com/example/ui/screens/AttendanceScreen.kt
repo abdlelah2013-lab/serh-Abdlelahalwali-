@@ -158,32 +158,105 @@ fun ScanFingerprintDialog(
     onDismiss: () -> Unit,
     onSelectEmployee: (EmployeeEntity) -> Unit
 ) {
+    var selectedEmp by remember { mutableStateOf<EmployeeEntity?>(null) }
+    
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("اختر الموظف لمسح البصمة") },
+        title = { 
+            Text(
+                if (selectedEmp == null) "اختر الموظف للمسح" else "ضع الإصبع على الحساس",
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                items(employees) { emp ->
-                    ListItem(
-                        headlineContent = { Text(emp.fullName) },
-                        supportingContent = { Text(emp.position) },
-                        leadingContent = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (selectedEmp == null) {
+                    LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
+                        items(employees) { emp ->
+                            ListItem(
+                                headlineContent = { Text(emp.fullName) },
+                                supportingContent = { Text(emp.position) },
+                                leadingContent = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.Fingerprint, contentDescription = null)
+                                    }
+                                },
+                                modifier = Modifier.clickable { selectedEmp = emp }
+                            )
+                        }
+                    }
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    ) {
+                        Text(
+                            text = selectedEmp?.fullName ?: "",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        // Scanner Visual
+                        Box(
+                            modifier = Modifier
+                                .size(120.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                                .clickable { onSelectEmployee(selectedEmp!!) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Fingerprint,
+                                contentDescription = null,
+                                modifier = Modifier.size(80.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            
+                            // Pulse Animation Placeholder (simulated with a border)
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(110.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                                contentAlignment = Alignment.Center
+                                    .background(Color.Transparent)
+                                    .padding(2.dp)
                             ) {
-                                Icon(Icons.Default.Fingerprint, contentDescription = null)
+                                Surface(
+                                    modifier = Modifier.fillMaxSize(),
+                                    shape = CircleShape,
+                                    color = Color.Transparent,
+                                    border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                                ) {}
                             }
-                        },
-                        modifier = Modifier.clickable { onSelectEmployee(emp) }
-                    )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Text(
+                            text = "اضغط على البصمة للمحاكاة",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.Gray
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
+            if (selectedEmp != null) {
+                TextButton(onClick = { selectedEmp = null }) {
+                    Text("رجوع للقائمة")
+                }
+            }
+        },
+        dismissButton = {
             TextButton(onClick = onDismiss) { Text("إلغاء") }
         }
     )
