@@ -13,7 +13,7 @@ jobs:
 
     steps:
     - name: Checkout Repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Set up JDK 17
       uses: actions/setup-java@v5
@@ -53,14 +53,14 @@ jobs:
         HAS_SECRET: ${{ secrets.KEYSTORE != '' }}
 
     - name: Upload Debug APK
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: MedicalCenter-Debug-APK
         path: app/build/outputs/apk/debug/*.apk
 
     - name: Upload Signed Release APK
       if: steps.sign_app.outputs.signedReleaseFile != ''
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: MedicalCenter-Release-APK
         path: ${{ steps.sign_app.outputs.signedReleaseFile }}
