@@ -2,6 +2,13 @@ package com.example
 
 import android.os.Bundle
 import android.widget.Toast
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.fillMaxWidth
+import com.example.ui.screens.LoginScreen
+import com.example.ui.screens.AttendanceScreen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
@@ -97,15 +104,39 @@ class MainActivity : FragmentActivity() {
             val factory = MedicalViewModelFactory(repository)
             val mainViewModel: MainViewModel = viewModel(factory = factory)
             val isAuthenticated by mainViewModel.isAuthenticated.collectAsStateWithLifecycle()
+            val mustChangePassword by mainViewModel.mustChangePassword.collectAsStateWithLifecycle()
             val isDarkMode by mainViewModel.isDarkMode.collectAsStateWithLifecycle()
 
             MedicalCenterTheme(darkTheme = isDarkMode) {
                 if (isAuthenticated) {
-                    MedicalAppContent(mainViewModel)
+                    MedicalAppContent(
+                        mainViewModel,
+                        requestBiometricAuth = { title, subtitle, onSuccess ->
+                            showBiometricPrompt(title, subtitle, onSuccess)
+                        }
+                    )
+                } else if (mustChangePassword) {
+                    ChangePasswordDialog(
+                        onDismiss = { mainViewModel.logout() },
+                        onConfirm = { newPass ->
+                            mainViewModel.changePassword(newPass) { mainViewModel.showMessage(it) }
+                        }
+                    )
                 } else {
-                    LockScreen(
-                        onAuthenticate = {
-                            showBiometricPrompt(mainViewModel)
+                    LoginScreen(
+                        onLogin = { user, pass ->
+                            mainViewModel.login(user, pass) { success ->
+                                if (!success) {
+                                    Toast.makeText(this, "خطأ في اسم المستخدم أو كلمة المرور", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        onBiometricLogin = {
+                            showBiometricPrompt(
+                                subtitle = "سجل دخولك باستخدام بصمة الإصبع أو الوجه"
+                            ) {
+                                mainViewModel.setAuthenticated(true)
+                            }
                         }
                     )
                 }
@@ -113,13 +144,17 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun showBiometricPrompt(viewModel: MainViewModel) {
+    private fun showBiometricPrompt(
+        title: String = "المصادقة البيومترية",
+        subtitle: String = "استخدم بصمة الإصبع أو الوجه للمتابعة",
+        onSuccess: () -> Unit
+    ) {
         val executor = ContextCompat.getMainExecutor(this)
         val biometricPrompt = BiometricPrompt(this, executor,
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
-                    viewModel.setAuthenticated(true)
+                    onSuccess()
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -134,8 +169,8 @@ class MainActivity : FragmentActivity() {
             })
 
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("المصادقة البيومترية")
-            .setSubtitle("سجل دخولك باستخدام بصمة الإصبع أو الوجه")
+            .setTitle(title)
+            .setSubtitle(subtitle)
             .setNegativeButtonText("إلغاء")
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
@@ -191,7 +226,10 @@ fun LockScreen(onAuthenticate: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MedicalAppContent(mainViewModel: MainViewModel) {
+fun MedicalAppContent(
+    mainViewModel: MainViewModel,
+    requestBiometricAuth: (title: String, subtitle: String, onSuccess: () -> Unit) -> Unit
+) {
     val app = LocalContext.current.applicationContext as MedicalApp
     val repository = app.repository
     val factory = MedicalViewModelFactory(repository)
@@ -221,6 +259,7 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
         NavItem("الطاقم", Icons.Default.Badge, "nav_employees"),
         NavItem("المواعيد", Icons.Default.CalendarMonth, "nav_appointments"),
         NavItem("المختبر", Icons.Default.Science, "nav_laboratory"),
+        NavItem("البصمة", Icons.Default.Fingerprint, "nav_attendance"),
         NavItem("الإعدادات", Icons.Default.Settings, "nav_settings")
     )
 
@@ -302,6 +341,9 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { innerPadding ->
+            val currentUser by mainViewModel.currentUser.collectAsStateWithLifecycle()
+            val userRole = currentUser?.role ?: "مدير النظام"
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -325,19 +367,31 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
                         )
                     }
                     1 -> {
-                        val patients by patientsViewModel.patients.collectAsStateWithLifecycle()
-                        PatientsScreen(
-                            patients = patients,
-                            searchQuery = searchQuery,
-                            onSearchChange = { 
-                                mainViewModel.onSearchQueryChange(it)
-                                patientsViewModel.onSearchQueryChange(it)
-                            },
-                            onAddPatient = { name, phone, birth, blood, allergies ->
-                                patientsViewModel.addPatient(name, phone, birth, blood, allergies) { mainViewModel.showMessage(it) }
-                            },
-                            onDeletePatient = { patientsViewModel.deletePatient(it) { mainViewModel.showMessage(it) } }
-                        )
+                        var isVerified by remember { mutableStateOf(false) }
+                        if (isVerified) {
+                            val patients by patientsViewModel.patients.collectAsStateWithLifecycle()
+                            PatientsScreen(
+                                patients = patients,
+                                searchQuery = searchQuery,
+                                onSearchChange = { 
+                                    mainViewModel.onSearchQueryChange(it)
+                                    patientsViewModel.onSearchQueryChange(it)
+                                },
+                                onAddPatient = { name, phone, birth, blood, allergies ->
+                                    patientsViewModel.addPatient(name, phone, birth, blood, allergies) { mainViewModel.showMessage(it) }
+                                },
+                                onDeletePatient = { patientsViewModel.deletePatient(it) { mainViewModel.showMessage(it) } }
+                            )
+                        } else {
+                            LockScreen(onAuthenticate = {
+                                requestBiometricAuth(
+                                    "الوصول لبيانات المرضى",
+                                    "يرجى المصادقة للوصول إلى السجلات الحساسة"
+                                ) {
+                                    isVerified = true
+                                }
+                            })
+                        }
                     }
                     2 -> {
                         val meds by medicationsViewModel.medications.collectAsStateWithLifecycle()
@@ -358,31 +412,47 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
                         )
                     }
                     3 -> {
-                        val invoices by invoicesViewModel.invoices.collectAsStateWithLifecycle()
-                        val patients by patientsViewModel.patients.collectAsStateWithLifecycle()
-                        InvoicesScreen(
-                            invoices = invoices,
-                            patients = patients.map { it.fullName },
-                            searchQuery = searchQuery,
-                            onSearchChange = { mainViewModel.onSearchQueryChange(it) },
-                            onAddInvoice = { patient, total, paid, status, items ->
-                                invoicesViewModel.addInvoice(patient, total, paid, status, items) { mainViewModel.showMessage(it) }
-                            },
-                            onDeleteInvoice = { invoicesViewModel.deleteInvoice(it) { mainViewModel.showMessage(it) } }
-                        )
+                        var isVerified by remember { mutableStateOf(false) }
+                        if (isVerified) {
+                            val invoices by invoicesViewModel.invoices.collectAsStateWithLifecycle()
+                            val patients by patientsViewModel.patients.collectAsStateWithLifecycle()
+                            InvoicesScreen(
+                                invoices = invoices,
+                                patients = patients.map { it.fullName },
+                                searchQuery = searchQuery,
+                                onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                                onAddInvoice = { patient, total, paid, status, items ->
+                                    invoicesViewModel.addInvoice(patient, total, paid, status, items) { mainViewModel.showMessage(it) }
+                                },
+                                onDeleteInvoice = { invoicesViewModel.deleteInvoice(it) { mainViewModel.showMessage(it) } }
+                            )
+                        } else {
+                            LockScreen(onAuthenticate = {
+                                requestBiometricAuth(
+                                    "الوصول للفواتير",
+                                    "يرجى المصادقة للوصول إلى البيانات المالية"
+                                ) {
+                                    isVerified = true
+                                }
+                            })
+                        }
                     }
                     4 -> {
-                        val employees by staffViewModel.employees.collectAsStateWithLifecycle()
-                        EmployeesScreen(
-                            employees = employees,
-                            searchQuery = searchQuery,
-                            onSearchChange = { mainViewModel.onSearchQueryChange(it) },
-                            onAddEmployee = { name, pos, salary, phone ->
-                                staffViewModel.addEmployee(name, pos, salary, phone) { mainViewModel.showMessage(it) }
-                            },
-                            onToggleActive = { staffViewModel.toggleEmployeeActive(it) { mainViewModel.showMessage(it) } },
-                            onDeleteEmployee = { staffViewModel.deleteEmployee(it) { mainViewModel.showMessage(it) } }
-                        )
+                        if (userRole == "مدير النظام" || userRole == "إداري") {
+                            val employees by staffViewModel.employees.collectAsStateWithLifecycle()
+                            EmployeesScreen(
+                                employees = employees,
+                                searchQuery = searchQuery,
+                                onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                                onAddEmployee = { name, pos, salary, phone, role ->
+                                    staffViewModel.addEmployee(name, pos, salary, phone, role) { mainViewModel.showMessage(it) }
+                                },
+                                onToggleActive = { staffViewModel.toggleEmployeeActive(it) { mainViewModel.showMessage(it) } },
+                                onDeleteEmployee = { staffViewModel.deleteEmployee(it) { mainViewModel.showMessage(it) } }
+                            )
+                        } else {
+                            AccessDeniedScreen()
+                        }
                     }
                     5 -> {
                         val appts by appointmentsViewModel.appointments.collectAsStateWithLifecycle()
@@ -414,14 +484,71 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
                         )
                     }
                     7 -> {
+                        val attendanceList by staffViewModel.attendance.collectAsStateWithLifecycle()
+                        val employees by staffViewModel.employees.collectAsStateWithLifecycle()
+                        AttendanceScreen(
+                            employees = employees,
+                            attendanceList = attendanceList,
+                            onRecordFingerprint = { staffViewModel.recordFingerprint(it) { mainViewModel.showMessage(it) } },
+                            requestBiometricAuth = requestBiometricAuth
+                        )
+                    }
+                    8 -> {
+                        var showChangePasswordDialog by remember { mutableStateOf(false) }
                         SettingsScreen(
                             isDarkMode = isDarkMode,
-                            onDarkModeToggle = { mainViewModel.toggleDarkMode(it) }
+                            onDarkModeToggle = { mainViewModel.toggleDarkMode(it) },
+                            onChangePassword = { showChangePasswordDialog = true },
+                            onLogout = { mainViewModel.logout() }
                         )
+                        
+                        if (showChangePasswordDialog) {
+                            ChangePasswordDialog(
+                                onDismiss = { showChangePasswordDialog = false },
+                                onConfirm = { newPass ->
+                                    mainViewModel.changePassword(newPass) { mainViewModel.showMessage(it) }
+                                    showChangePasswordDialog = false
+                                }
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+fun AccessDeniedScreen() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(64.dp), tint = Color.Red)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text("عذراً، لا تملك صلاحية الوصول لهذه الشاشة", fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+fun ChangePasswordDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var newPassword by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تغيير كلمة المرور") },
+        text = {
+            OutlinedTextField(
+                value = newPassword,
+                onValueChange = { newPassword = it },
+                label = { Text("كلمة المرور الجديدة") },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(newPassword) }) { Text("حفظ") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("إلغاء") }
+        }
+    )
 }
 

@@ -21,10 +21,35 @@ data class EmployeeEntity(
     val id: Long = 0,
     val fullName: String,
     val position: String, // طبيب, ممرض, إداري, صيدلي
+    val role: String = "موظف", // مدير النظام, إداري, موظف
     val salary: Double,
     val hireDate: String,
     val phone: String,
     val isActive: Boolean = true
+)
+
+@Entity(tableName = "user_accounts")
+data class UserAccountEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val employeeId: Long?, // Null if just a system admin not linked to employee
+    val username: String,
+    val passwordHash: String,
+    val role: String, // مدير النظام, إداري, موظف
+    val lastLogin: Long = 0,
+    val isFirstLogin: Boolean = false
+)
+
+@Entity(tableName = "attendance")
+data class AttendanceEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val employeeId: Long,
+    val employeeName: String,
+    val checkInTime: Long,
+    val checkOutTime: Long? = null,
+    val date: String, // YYYY-MM-DD
+    val type: String = "بصمة" // بصمة, يدوي
 )
 
 @Entity(tableName = "medications")

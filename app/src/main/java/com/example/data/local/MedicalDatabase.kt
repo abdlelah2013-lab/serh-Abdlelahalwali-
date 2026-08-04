@@ -12,9 +12,11 @@ import androidx.room.RoomDatabase
         MedicationEntity::class,
         InvoiceEntity::class,
         AppointmentEntity::class,
-        LabResultEntity::class
+        LabResultEntity::class,
+        UserAccountEntity::class,
+        AttendanceEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 abstract class MedicalDatabase : RoomDatabase() {
@@ -25,6 +27,8 @@ abstract class MedicalDatabase : RoomDatabase() {
     abstract fun invoiceDao(): InvoiceDao
     abstract fun appointmentDao(): AppointmentDao
     abstract fun labResultDao(): LabResultDao
+    abstract fun userAccountDao(): UserAccountDao
+    abstract fun attendanceDao(): AttendanceDao
 
     companion object {
         @Volatile

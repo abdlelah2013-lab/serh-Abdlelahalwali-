@@ -10,6 +10,10 @@ import com.example.data.local.MedicationDao
 import com.example.data.local.MedicationEntity
 import com.example.data.local.LabResultDao
 import com.example.data.local.LabResultEntity
+import com.example.data.local.AttendanceDao
+import com.example.data.local.AttendanceEntity
+import com.example.data.local.UserAccountDao
+import com.example.data.local.UserAccountEntity
 import com.example.data.local.PatientDao
 import com.example.data.local.PatientEntity
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +36,9 @@ class MedicalRepository(
     private val medicationDao: MedicationDao,
     private val invoiceDao: InvoiceDao,
     private val appointmentDao: AppointmentDao,
-    private val labResultDao: LabResultDao
+    private val labResultDao: LabResultDao,
+    private val userAccountDao: UserAccountDao,
+    private val attendanceDao: AttendanceDao
 ) {
 
     val allPatients: Flow<List<PatientEntity>> = patientDao.getAllPatients()
@@ -42,6 +48,8 @@ class MedicalRepository(
     val allInvoices: Flow<List<InvoiceEntity>> = invoiceDao.getAllInvoices()
     val allAppointments: Flow<List<AppointmentEntity>> = appointmentDao.getAllAppointments()
     val allLabResults: Flow<List<LabResultEntity>> = labResultDao.getAllLabResults()
+    val allAttendance: Flow<List<AttendanceEntity>> = attendanceDao.getAllAttendance()
+    val activeAttendance: Flow<List<AttendanceEntity>> = attendanceDao.getActiveAttendance()
 
     suspend fun getDashboardStats(): DashboardStats = withContext(Dispatchers.IO) {
         val patientsCount = patientDao.getCount()
@@ -136,8 +144,41 @@ class MedicalRepository(
         labResultDao.deleteLabResultById(id)
     }
 
+    // User Accounts
+    suspend fun getUserByUsername(username: String): UserAccountEntity? = withContext(Dispatchers.IO) {
+        userAccountDao.getUserByUsername(username)
+    }
+
+    suspend fun updateUserAccount(user: UserAccountEntity) = withContext(Dispatchers.IO) {
+        userAccountDao.updateUser(user)
+    }
+
+    // Attendance
+    suspend fun recordAttendance(attendance: AttendanceEntity) = withContext(Dispatchers.IO) {
+        attendanceDao.insertAttendance(attendance)
+    }
+
+    suspend fun updateAttendance(attendance: AttendanceEntity) = withContext(Dispatchers.IO) {
+        attendanceDao.updateAttendance(attendance)
+    }
+
+    suspend fun getAttendanceByEmployeeAndDate(employeeId: Long, date: String): AttendanceEntity? = withContext(Dispatchers.IO) {
+        attendanceDao.getAttendanceByEmployeeAndDate(employeeId, date)
+    }
+
     // Initial Demo Data Pre-population
     suspend fun seedInitialDataIfEmpty() = withContext(Dispatchers.IO) {
+        if (userAccountDao.getCount() == 0) {
+            userAccountDao.insertUser(
+                UserAccountEntity(
+                    employeeId = null,
+                    username = "admin",
+                    passwordHash = "159632", // In real app, use hash
+                    role = "مدير النظام",
+                    isFirstLogin = true
+                )
+            )
+        }
         if (patientDao.getCount() == 0) {
             val samplePatients = listOf(
                 PatientEntity(fullName = "أحمد محمد العلي", phone = "0501234567", birthDate = "1988-05-14", bloodType = "A+", allergies = "البنسلين"),

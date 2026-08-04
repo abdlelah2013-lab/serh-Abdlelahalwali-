@@ -37,10 +37,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Password
+
 @Composable
 fun SettingsScreen(
     isDarkMode: Boolean,
-    onDarkModeToggle: (Boolean) -> Unit
+    onDarkModeToggle: (Boolean) -> Unit,
+    onChangePassword: () -> Unit,
+    onLogout: () -> Unit
 ) {
     var notifications by remember { mutableStateOf(true) }
 
@@ -78,15 +84,17 @@ fun SettingsScreen(
         item {
             SettingsCategory(title = "النظام والأمان") {
                 SettingsActionItem(
-                    icon = Icons.Default.Language,
-                    title = "لغة التطبيق",
-                    subtitle = "العربية (السعودية)"
+                    icon = Icons.Default.Password,
+                    title = "تغيير كلمة المرور",
+                    subtitle = "تحديث بيانات الأمان",
+                    onClick = onChangePassword
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsActionItem(
-                    icon = Icons.Default.Security,
-                    title = "المصادقة البيومترية",
-                    subtitle = "مفعلة"
+                    icon = Icons.Default.Logout,
+                    title = "تسجيل الخروج",
+                    subtitle = "الخروج من النظام الحالي",
+                    onClick = onLogout
                 )
             }
         }
@@ -96,7 +104,8 @@ fun SettingsScreen(
                 SettingsActionItem(
                     icon = Icons.Default.Info,
                     title = "الإصدار",
-                    subtitle = "1.0.0-PRO"
+                    subtitle = "1.0.0-PRO",
+                    onClick = {}
                 )
             }
         }
@@ -151,11 +160,13 @@ fun SettingsToggleItem(
 fun SettingsActionItem(
     icon: ImageVector,
     title: String,
-    subtitle: String
+    subtitle: String,
+    onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onClick() }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween

@@ -9,6 +9,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+import com.example.data.local.AttendanceEntity
+import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 class StaffViewModel(private val repository: MedicalRepository) : ViewModel() {
     val employees: StateFlow<List<EmployeeEntity>> = repository.allEmployees
         .stateIn(
@@ -17,7 +23,14 @@ class StaffViewModel(private val repository: MedicalRepository) : ViewModel() {
             initialValue = emptyList()
         )
 
-    fun addEmployee(fullName: String, position: String, salary: Double, phone: String, onComplete: (String) -> Unit) {
+    val attendance: StateFlow<List<AttendanceEntity>> = repository.allAttendance
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    fun addEmployee(fullName: String, position: String, salary: Double, phone: String, role: String = "موظف", onComplete: (String) -> Unit) {
         viewModelScope.launch {
             if (fullName.isBlank() || phone.isBlank()) {
                 onComplete("يرجى إدخال اسم الموظف ورقم الهاتف")
@@ -26,13 +39,40 @@ class StaffViewModel(private val repository: MedicalRepository) : ViewModel() {
             val employee = EmployeeEntity(
                 fullName = fullName,
                 position = position,
+                role = role,
                 salary = salary,
-                hireDate = "2026-08-03",
+                hireDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()),
                 phone = phone,
                 isActive = true
             )
             repository.addEmployee(employee)
             onComplete("تم إضافة الموظف بنجاح")
+        }
+    }
+
+    fun recordFingerprint(employee: EmployeeEntity, onComplete: (String) -> Unit) {
+        viewModelScope.launch {
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            val existing = repository.getAttendanceByEmployeeAndDate(employee.id, today)
+
+            if (existing == null) {
+                // Check-in
+                val newAttendance = AttendanceEntity(
+                    employeeId = employee.id,
+                    employeeName = employee.fullName,
+                    checkInTime = System.currentTimeMillis(),
+                    date = today
+                )
+                repository.recordAttendance(newAttendance)
+                onComplete("تم تسجيل حضور الموظف ${employee.fullName} بنجاح (بصمة)")
+            } else if (existing.checkOutTime == null) {
+                // Check-out
+                val updated = existing.copy(checkOutTime = System.currentTimeMillis())
+                repository.updateAttendance(updated)
+                onComplete("تم تسجيل انصراف الموظف ${employee.fullName} بنجاح (بصمة)")
+            } else {
+                onComplete("تم تسجيل الحضور والانصراف مسبقاً لهذا اليوم")
+            }
         }
     }
 

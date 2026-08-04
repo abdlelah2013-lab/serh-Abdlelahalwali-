@@ -57,7 +57,7 @@ fun EmployeesScreen(
     employees: List<EmployeeEntity>,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
-    onAddEmployee: (String, String, Double, String) -> Unit,
+    onAddEmployee: (String, String, Double, String, String) -> Unit,
     onToggleActive: (EmployeeEntity) -> Unit,
     onDeleteEmployee: (Long) -> Unit
 ) {
@@ -207,8 +207,8 @@ fun EmployeesScreen(
         if (showAddDialog) {
             AddEmployeeDialog(
                 onDismiss = { showAddDialog = false },
-                onConfirm = { name, pos, salary, phone ->
-                    onAddEmployee(name, pos, salary, phone)
+                onConfirm = { name, pos, salary, phone, role ->
+                    onAddEmployee(name, pos, salary, phone, role)
                     showAddDialog = false
                 }
             )
@@ -258,11 +258,11 @@ fun EmployeeCard(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = "الوظيفة: ${employee.position} | الراتب: ${employee.salary.toInt()} ر.س",
+                    text = "الوظيفة: ${employee.position} | الصلاحية: ${employee.role}",
                     style = MaterialTheme.typography.bodySmall.copy(color = Color.DarkGray)
                 )
                 Text(
-                    text = "الهاتف: ${employee.phone}",
+                    text = "الراتب: ${employee.salary.toInt()} ر.س | الهاتف: ${employee.phone}",
                     style = MaterialTheme.typography.labelSmall.copy(color = Color.Gray)
                 )
             }
@@ -294,12 +294,15 @@ fun EmployeeCard(
 @Composable
 fun AddEmployeeDialog(
     onDismiss: () -> Unit,
-    onConfirm: (fullName: String, position: String, salary: Double, phone: String) -> Unit
+    onConfirm: (fullName: String, position: String, salary: Double, phone: String, role: String) -> Unit
 ) {
     var fullName by remember { mutableStateOf("") }
     var position by remember { mutableStateOf("طبيب") }
     var salaryText by remember { mutableStateOf("12000.0") }
     var phone by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("موظف") }
+
+    val roles = listOf("مدير النظام", "إداري", "موظف")
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -320,6 +323,18 @@ fun AddEmployeeDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                
+                Text("الصلاحيات والنظام:", style = MaterialTheme.typography.labelSmall)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(roles) { r ->
+                        FilterChip(
+                            selected = role == r,
+                            onClick = { role = r },
+                            label = { Text(r) }
+                        )
+                    }
+                }
+
                 OutlinedTextField(
                     value = salaryText,
                     onValueChange = { salaryText = it },
@@ -340,7 +355,7 @@ fun AddEmployeeDialog(
             ElevatedButton(
                 onClick = {
                     val salary = salaryText.toDoubleOrNull() ?: 5000.0
-                    onConfirm(fullName, position, salary, phone)
+                    onConfirm(fullName, position, salary, phone, role)
                 },
                 modifier = Modifier.testTag("btn_save_employee")
             ) {
