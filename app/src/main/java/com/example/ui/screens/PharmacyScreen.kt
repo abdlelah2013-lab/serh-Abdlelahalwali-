@@ -67,11 +67,10 @@ fun PharmacyScreen(
 
     val categories = listOf("الكل", "مسكنات", "مضادات حيوية", "معدة وغدد", "مضاد التهاب", "فيتامينات")
 
-    val filteredMeds = medications.filter { med ->
-        val matchesSearch = med.name.contains(searchQuery, ignoreCase = true) ||
-                med.category.contains(searchQuery, ignoreCase = true)
-        val matchesCategory = selectedCategory == "الكل" || med.category == selectedCategory
-        matchesSearch && matchesCategory
+    val filteredMeds = if (selectedCategory == "الكل") {
+        medications
+    } else {
+        medications.filter { it.category == selectedCategory }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

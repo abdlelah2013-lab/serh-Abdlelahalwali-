@@ -4,18 +4,39 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.PatientEntity
 import com.example.data.repository.MedicalRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class PatientsViewModel(private val repository: MedicalRepository) : ViewModel() {
-    val patients: StateFlow<List<PatientEntity>> = repository.allPatients
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery
+
+    val patients: StateFlow<List<PatientEntity>> = combine(
+        repository.allPatients,
+        _searchQuery
+    ) { patients, query ->
+        if (query.isBlank()) {
+            patients
+        } else {
+            patients.filter {
+                it.fullName.contains(query, ignoreCase = true) ||
+                        it.phone.contains(query) ||
+                        it.id.toString().contains(query)
+            }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    fun onSearchQueryChange(query: String) {
+        _searchQuery.value = query
+    }
 
     fun addPatient(fullName: String, phone: String, birthDate: String, bloodType: String, allergies: String?, onComplete: (String) -> Unit) {
         viewModelScope.launch {

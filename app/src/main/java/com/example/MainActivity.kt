@@ -204,6 +204,11 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
         NavItem("المواعيد", Icons.Default.CalendarMonth, "nav_appointments")
     )
 
+    LaunchedEffect(selectedTab) {
+        patientsViewModel.onSearchQueryChange("")
+        medicationsViewModel.onSearchQueryChange("")
+    }
+
     LaunchedEffect(userMessage) {
         userMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
@@ -289,7 +294,10 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
                     PatientsScreen(
                         patients = patients,
                         searchQuery = searchQuery,
-                        onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                        onSearchChange = { 
+                            mainViewModel.onSearchQueryChange(it)
+                            patientsViewModel.onSearchQueryChange(it)
+                        },
                         onAddPatient = { name, phone, birth, blood, allergies ->
                             patientsViewModel.addPatient(name, phone, birth, blood, allergies) { mainViewModel.showMessage(it) }
                         },
@@ -303,7 +311,10 @@ fun MedicalAppContent(mainViewModel: MainViewModel) {
                         medications = meds,
                         lowStockMedications = lowStockMeds,
                         searchQuery = searchQuery,
-                        onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                        onSearchChange = { 
+                            mainViewModel.onSearchQueryChange(it)
+                            medicationsViewModel.onSearchQueryChange(it)
+                        },
                         onAddMedication = { name, cat, qty, exp, price, thresh ->
                             medicationsViewModel.addMedication(name, cat, qty, exp, price, thresh) { mainViewModel.showMessage(it) }
                         },

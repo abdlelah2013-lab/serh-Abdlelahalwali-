@@ -69,11 +69,10 @@ fun PatientsScreen(
 
     val bloodTypes = listOf("الكل", "A+", "O+", "B+", "B-", "AB+", "O-")
 
-    val filteredPatients = patients.filter { patient ->
-        val matchesSearch = patient.fullName.contains(searchQuery, ignoreCase = true) ||
-                patient.phone.contains(searchQuery)
-        val matchesBlood = selectedBloodFilter == "الكل" || patient.bloodType == selectedBloodFilter
-        matchesSearch && matchesBlood
+    val filteredPatients = if (selectedBloodFilter == "الكل") {
+        patients
+    } else {
+        patients.filter { it.bloodType == selectedBloodFilter }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

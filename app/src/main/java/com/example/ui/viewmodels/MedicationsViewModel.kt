@@ -4,18 +4,39 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.MedicationEntity
 import com.example.data.repository.MedicalRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MedicationsViewModel(private val repository: MedicalRepository) : ViewModel() {
-    val medications: StateFlow<List<MedicationEntity>> = repository.allMedications
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery
+
+    val medications: StateFlow<List<MedicationEntity>> = combine(
+        repository.allMedications,
+        _searchQuery
+    ) { meds, query ->
+        if (query.isBlank()) {
+            meds
+        } else {
+            meds.filter {
+                it.name.contains(query, ignoreCase = true) ||
+                        it.category.contains(query, ignoreCase = true) ||
+                        it.id.toString().contains(query)
+            }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    fun onSearchQueryChange(query: String) {
+        _searchQuery.value = query
+    }
 
     val lowStockMedications: StateFlow<List<MedicationEntity>> = repository.lowStockMedications
         .stateIn(
