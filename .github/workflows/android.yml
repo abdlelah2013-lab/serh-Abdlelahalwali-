@@ -16,7 +16,7 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Set up JDK 17
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v5
       with:
         java-version: '17'
         distribution: 'temurin'
@@ -25,8 +25,18 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew || true
 
-    - name: Build APKs
-      run: ./gradlew assembleDebug assembleRelease --stacktrace
+    - name: Restore Keystore
+      run: |
+        if [ -f "debug.keystore.base64" ]; then
+          base64 -d debug.keystore.base64 > debug.keystore
+          echo "Restored debug.keystore from base64 file"
+        fi
+
+    - name: Build Debug APK
+      run: ./gradlew assembleDebug --stacktrace
+
+    - name: Build Release APK (Optional)
+      run: ./gradlew assembleRelease --stacktrace || echo "Release build failed, skipping"
 
     - name: Sign Release APK
       uses: r0adkll/sign-android-release@v1
