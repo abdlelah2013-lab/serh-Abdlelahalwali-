@@ -170,9 +170,9 @@ class MedicalRepository(
 
         if (appointmentDao.getCount() == 0) {
             val sampleAppointments = listOf(
-                AppointmentEntity(patientId = 1, patientName = "أحمد محمد العلي", doctorName = "د. محمد سعيد الغامدي", date = "2026-08-04", time = "10:00 ص", department = "الطب العام", status = "مؤكد", notes = "متابعة الضغط الدوري"),
-                AppointmentEntity(patientId = 2, patientName = "فاطمة محمود الشمري", doctorName = "د. نورة أحمد العتيبي", date = "2026-08-04", time = "11:30 ص", department = "عيادة الأطفال", status = "قيد الانتظار", notes = "فحص نمو طفل"),
-                AppointmentEntity(patientId = 4, patientName = "سارة عبد الله الغامدي", doctorName = "د. محمد سعيد الغامدي", date = "2026-08-05", time = "04:00 م", department = "الطب العام", status = "مؤكد", notes = "استشارة فقر الدم")
+                AppointmentEntity(patientId = 1, doctorId = 1, patientName = "أحمد محمد العلي", doctorName = "د. محمد سعيد الغامدي", date = "2026-08-04", time = "10:00 ص", department = "الطب العام", status = "مؤكد", notes = "متابعة الضغط الدوري"),
+                AppointmentEntity(patientId = 2, doctorId = 2, patientName = "فاطمة محمود الشمري", doctorName = "د. نورة أحمد العتيبي", date = "2026-08-04", time = "11:30 ص", department = "عيادة الأطفال", status = "قيد الانتظار", notes = "فحص نمو طفل"),
+                AppointmentEntity(patientId = 4, doctorId = 1, patientName = "سارة عبد الله الغامدي", doctorName = "د. محمد سعيد الغامدي", date = "2026-08-05", time = "04:00 م", department = "الطب العام", status = "مؤكد", notes = "استشارة فقر الدم")
             )
             sampleAppointments.forEach { appointmentDao.insertAppointment(it) }
         }

@@ -17,14 +17,15 @@ class AppointmentsViewModel(private val repository: MedicalRepository) : ViewMod
             initialValue = emptyList()
         )
 
-    fun addAppointment(patientName: String, doctorName: String, date: String, time: String, department: String, notes: String?, onComplete: (String) -> Unit) {
+    fun addAppointment(patientId: Long, doctorId: Long, patientName: String, doctorName: String, date: String, time: String, department: String, notes: String?, onComplete: (String) -> Unit) {
         viewModelScope.launch {
             if (patientName.isBlank() || doctorName.isBlank()) {
                 onComplete("يرجى اختيار المريض والدكتور")
                 return@launch
             }
             val appointment = AppointmentEntity(
-                patientId = 1,
+                patientId = patientId,
+                doctorId = doctorId,
                 patientName = patientName,
                 doctorName = doctorName,
                 date = date.ifBlank { "2026-08-04" },

@@ -245,7 +245,7 @@ fun MedicalAppContent() {
                         searchQuery = searchQuery,
                         onSearchChange = { mainViewModel.onSearchQueryChange(it) },
                         onAddAppointment = { patient, doctor, date, time, dept, notes ->
-                            appointmentsViewModel.addAppointment(patient, doctor, date, time, dept, notes) { mainViewModel.showMessage(it) }
+                            appointmentsViewModel.addAppointment(1, 1, patient, doctor, date, time, dept, notes) { mainViewModel.showMessage(it) }
                         },
                         onUpdateStatus = { appt, status -> appointmentsViewModel.updateAppointmentStatus(appt, status) { mainViewModel.showMessage(it) } },
                         onDeleteAppointment = { appointmentsViewModel.deleteAppointment(it) { mainViewModel.showMessage(it) } }

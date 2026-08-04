@@ -57,6 +57,7 @@ data class AppointmentEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val patientId: Long,
+    val doctorId: Long,
     val patientName: String,
     val doctorName: String,
     val date: String,
