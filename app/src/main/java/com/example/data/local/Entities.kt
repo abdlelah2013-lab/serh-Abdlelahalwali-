@@ -1,0 +1,67 @@
+package com.example.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "patients")
+data class PatientEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val fullName: String,
+    val phone: String,
+    val birthDate: String,
+    val bloodType: String,
+    val allergies: String?,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "employees")
+data class EmployeeEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val fullName: String,
+    val position: String, // طبيب, ممرض, إداري, صيدلي
+    val salary: Double,
+    val hireDate: String,
+    val phone: String,
+    val isActive: Boolean = true
+)
+
+@Entity(tableName = "medications")
+data class MedicationEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val name: String,
+    val category: String,
+    val quantity: Int,
+    val expiryDate: String,
+    val price: Double,
+    val threshold: Int = 10
+)
+
+@Entity(tableName = "invoices")
+data class InvoiceEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val patientId: Long,
+    val patientName: String,
+    val totalAmount: Double,
+    val paidAmount: Double,
+    val status: String, // "مدفوع", "جزئي", "غير مدفوع"
+    val date: String,
+    val itemsJson: String
+)
+
+@Entity(tableName = "appointments")
+data class AppointmentEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val patientId: Long,
+    val patientName: String,
+    val doctorName: String,
+    val date: String,
+    val time: String,
+    val department: String,
+    val status: String, // "مؤكد", "قيد الانتظار", "مكتمل", "ملغى"
+    val notes: String? = null
+)

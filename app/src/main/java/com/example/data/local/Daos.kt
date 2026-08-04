@@ -1,0 +1,110 @@
+package com.example.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface PatientDao {
+    @Query("SELECT * FROM patients ORDER BY createdAt DESC")
+    fun getAllPatients(): Flow<List<PatientEntity>>
+
+    @Query("SELECT COUNT(*) FROM patients")
+    suspend fun getCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPatient(patient: PatientEntity): Long
+
+    @Update
+    suspend fun updatePatient(patient: PatientEntity)
+
+    @Query("DELETE FROM patients WHERE id = :id")
+    suspend fun deletePatientById(id: Long)
+}
+
+@Dao
+interface EmployeeDao {
+    @Query("SELECT * FROM employees ORDER BY id DESC")
+    fun getAllEmployees(): Flow<List<EmployeeEntity>>
+
+    @Query("SELECT COUNT(*) FROM employees")
+    suspend fun getCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEmployee(employee: EmployeeEntity): Long
+
+    @Update
+    suspend fun updateEmployee(employee: EmployeeEntity)
+
+    @Query("DELETE FROM employees WHERE id = :id")
+    suspend fun deleteEmployeeById(id: Long)
+}
+
+@Dao
+interface MedicationDao {
+    @Query("SELECT * FROM medications ORDER BY name ASC")
+    fun getAllMedications(): Flow<List<MedicationEntity>>
+
+    @Query("SELECT COUNT(*) FROM medications")
+    suspend fun getCount(): Int
+
+    @Query("SELECT COUNT(*) FROM medications WHERE quantity <= threshold")
+    suspend fun getLowStockCount(): Int
+
+    @Query("SELECT * FROM medications WHERE quantity <= threshold")
+    fun getLowStockMedications(): Flow<List<MedicationEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMedication(medication: MedicationEntity): Long
+
+    @Update
+    suspend fun updateMedication(medication: MedicationEntity)
+
+    @Query("DELETE FROM medications WHERE id = :id")
+    suspend fun deleteMedicationById(id: Long)
+}
+
+@Dao
+interface InvoiceDao {
+    @Query("SELECT * FROM invoices ORDER BY id DESC")
+    fun getAllInvoices(): Flow<List<InvoiceEntity>>
+
+    @Query("SELECT COUNT(*) FROM invoices")
+    suspend fun getCount(): Int
+
+    @Query("SELECT SUM(paidAmount) FROM invoices")
+    suspend fun getTotalRevenue(): Double?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertInvoice(invoice: InvoiceEntity): Long
+
+    @Update
+    suspend fun updateInvoice(invoice: InvoiceEntity)
+
+    @Query("DELETE FROM invoices WHERE id = :id")
+    suspend fun deleteInvoiceById(id: Long)
+}
+
+@Dao
+interface AppointmentDao {
+    @Query("SELECT * FROM appointments ORDER BY id DESC")
+    fun getAllAppointments(): Flow<List<AppointmentEntity>>
+
+    @Query("SELECT COUNT(*) FROM appointments")
+    suspend fun getCount(): Int
+
+    @Query("SELECT COUNT(*) FROM appointments WHERE status = 'قيد الانتظار'")
+    suspend fun getPendingCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAppointment(appointment: AppointmentEntity): Long
+
+    @Update
+    suspend fun updateAppointment(appointment: AppointmentEntity)
+
+    @Query("DELETE FROM appointments WHERE id = :id")
+    suspend fun deleteAppointmentById(id: Long)
+}
