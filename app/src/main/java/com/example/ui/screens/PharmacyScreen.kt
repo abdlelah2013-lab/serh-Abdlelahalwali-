@@ -51,11 +51,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.MedicationEntity
-import com.example.ui.MainUiState
 
 @Composable
 fun PharmacyScreen(
-    uiState: MainUiState,
+    medications: List<MedicationEntity>,
+    lowStockMedications: List<MedicationEntity>,
+    searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddMedication: (String, String, Int, String, Double, Int) -> Unit,
     onRestock: (MedicationEntity, Int) -> Unit,
@@ -66,9 +67,9 @@ fun PharmacyScreen(
 
     val categories = listOf("الكل", "مسكنات", "مضادات حيوية", "معدة وغدد", "مضاد التهاب", "فيتامينات")
 
-    val filteredMeds = uiState.medications.filter { med ->
-        val matchesSearch = med.name.contains(uiState.searchQuery, ignoreCase = true) ||
-                med.category.contains(uiState.searchQuery, ignoreCase = true)
+    val filteredMeds = medications.filter { med ->
+        val matchesSearch = med.name.contains(searchQuery, ignoreCase = true) ||
+                med.category.contains(searchQuery, ignoreCase = true)
         val matchesCategory = selectedCategory == "الكل" || med.category == selectedCategory
         matchesSearch && matchesCategory
     }
@@ -87,7 +88,7 @@ fun PharmacyScreen(
             )
 
             // Low stock warning banner if any
-            if (uiState.lowStockMedications.isNotEmpty()) {
+            if (lowStockMedications.isNotEmpty()) {
                 Surface(
                     color = Color(0xFFFFF1F2),
                     shape = RoundedCornerShape(12.dp),
@@ -100,7 +101,7 @@ fun PharmacyScreen(
                         Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFE11D48))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "ينبهك النظام وجود ${uiState.lowStockMedications.size} أدوية وصل مخزونها للحد الأدنى!",
+                            text = "ينبهك النظام وجود ${lowStockMedications.size} أدوية وصل مخزونها للحد الأدنى!",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = Color(0xFF9F1239),
                                 fontWeight = FontWeight.Bold
@@ -112,7 +113,7 @@ fun PharmacyScreen(
 
             // Search Bar
             OutlinedTextField(
-                value = uiState.searchQuery,
+                value = searchQuery,
                 onValueChange = onSearchChange,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -122,6 +123,7 @@ fun PharmacyScreen(
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
             )
+
 
             // Category Chips
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -54,11 +54,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.PatientEntity
-import com.example.ui.MainUiState
 
 @Composable
 fun PatientsScreen(
-    uiState: MainUiState,
+    patients: List<PatientEntity>,
+    searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddPatient: (String, String, String, String, String?) -> Unit,
     onDeletePatient: (Long) -> Unit
@@ -69,9 +69,9 @@ fun PatientsScreen(
 
     val bloodTypes = listOf("الكل", "A+", "O+", "B+", "B-", "AB+", "O-")
 
-    val filteredPatients = uiState.patients.filter { patient ->
-        val matchesSearch = patient.fullName.contains(uiState.searchQuery, ignoreCase = true) ||
-                patient.phone.contains(uiState.searchQuery)
+    val filteredPatients = patients.filter { patient ->
+        val matchesSearch = patient.fullName.contains(searchQuery, ignoreCase = true) ||
+                patient.phone.contains(searchQuery)
         val matchesBlood = selectedBloodFilter == "الكل" || patient.bloodType == selectedBloodFilter
         matchesSearch && matchesBlood
     }
@@ -91,7 +91,7 @@ fun PatientsScreen(
 
             // Search Bar
             OutlinedTextField(
-                value = uiState.searchQuery,
+                value = searchQuery,
                 onValueChange = onSearchChange,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -101,6 +101,7 @@ fun PatientsScreen(
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
             )
+
 
             // Blood Filter Chips
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

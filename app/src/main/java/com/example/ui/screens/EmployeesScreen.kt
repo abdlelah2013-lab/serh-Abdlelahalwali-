@@ -51,11 +51,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.EmployeeEntity
-import com.example.ui.MainUiState
 
 @Composable
 fun EmployeesScreen(
-    uiState: MainUiState,
+    employees: List<EmployeeEntity>,
+    searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddEmployee: (String, String, Double, String) -> Unit,
     onToggleActive: (EmployeeEntity) -> Unit,
@@ -66,14 +66,14 @@ fun EmployeesScreen(
 
     val positions = listOf("الكل", "طبيب", "ممرض", "صيدلي", "إداري")
 
-    val filteredEmployees = uiState.employees.filter { emp ->
-        val matchesSearch = emp.fullName.contains(uiState.searchQuery, ignoreCase = true) ||
-                emp.phone.contains(uiState.searchQuery)
+    val filteredEmployees = employees.filter { emp ->
+        val matchesSearch = emp.fullName.contains(searchQuery, ignoreCase = true) ||
+                emp.phone.contains(searchQuery)
         val matchesPosition = selectedPositionFilter == "الكل" || emp.position == selectedPositionFilter
         matchesSearch && matchesPosition
     }
 
-    val totalSalaries = uiState.employees.filter { it.isActive }.sumOf { it.salary }
+    val totalSalaries = employees.filter { it.isActive }.sumOf { it.salary }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -122,7 +122,7 @@ fun EmployeesScreen(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = "${uiState.employees.count { it.isActive }} موظف نشط",
+                            text = "${employees.count { it.isActive }} موظف نشط",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF6B21A8)
@@ -135,7 +135,7 @@ fun EmployeesScreen(
 
             // Search Bar
             OutlinedTextField(
-                value = uiState.searchQuery,
+                value = searchQuery,
                 onValueChange = onSearchChange,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -145,6 +145,7 @@ fun EmployeesScreen(
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
             )
+
 
             // Position Chips
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

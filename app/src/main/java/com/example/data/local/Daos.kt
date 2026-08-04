@@ -23,6 +23,9 @@ interface PatientDao {
 
     @Query("DELETE FROM patients WHERE id = :id")
     suspend fun deletePatientById(id: Long)
+
+    @Query("SELECT * FROM patients WHERE id = :id")
+    suspend fun getPatientById(id: Long): PatientEntity?
 }
 
 @Dao

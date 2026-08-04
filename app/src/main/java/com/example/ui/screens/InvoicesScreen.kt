@@ -51,11 +51,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.InvoiceEntity
-import com.example.ui.MainUiState
 
 @Composable
 fun InvoicesScreen(
-    uiState: MainUiState,
+    invoices: List<InvoiceEntity>,
+    patients: List<String>,
+    searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddInvoice: (String, Double, Double, String, String) -> Unit,
     onDeleteInvoice: (Long) -> Unit
@@ -66,15 +67,16 @@ fun InvoicesScreen(
 
     val statusOptions = listOf("الكل", "مدفوع", "جزئي", "غير مدفوع")
 
-    val filteredInvoices = uiState.invoices.filter { inv ->
-        val matchesSearch = inv.patientName.contains(uiState.searchQuery, ignoreCase = true) ||
-                inv.id.toString().contains(uiState.searchQuery)
+    val filteredInvoices = invoices.filter { inv ->
+        val matchesSearch = inv.patientName.contains(searchQuery, ignoreCase = true) ||
+                inv.id.toString().contains(searchQuery)
         val matchesStatus = selectedStatusFilter == "الكل" || inv.status == selectedStatusFilter
         matchesSearch && matchesStatus
     }
 
-    val totalRevenue = uiState.invoices.sumOf { it.paidAmount }
-    val totalPending = uiState.invoices.sumOf { it.totalAmount - it.paidAmount }
+    val totalRevenue = invoices.sumOf { it.paidAmount }
+    val totalPending = invoices.sumOf { it.totalAmount - it.paidAmount }
+
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -136,7 +138,7 @@ fun InvoicesScreen(
 
             // Search Bar
             OutlinedTextField(
-                value = uiState.searchQuery,
+                value = searchQuery,
                 onValueChange = onSearchChange,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -206,7 +208,7 @@ fun InvoicesScreen(
         // Add Invoice Dialog
         if (showAddDialog) {
             AddInvoiceDialog(
-                patients = uiState.patients.map { it.fullName },
+                patients = patients,
                 onDismiss = { showAddDialog = false },
                 onConfirm = { patientName, total, paid, status, items ->
                     onAddInvoice(patientName, total, paid, status, items)

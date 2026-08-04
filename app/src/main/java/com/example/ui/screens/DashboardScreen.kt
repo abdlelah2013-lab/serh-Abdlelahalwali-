@@ -53,11 +53,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.AppointmentEntity
 import com.example.data.local.MedicationEntity
-import com.example.ui.MainUiState
+import com.example.data.repository.DashboardStats
 
 @Composable
 fun DashboardScreen(
-    uiState: MainUiState,
+    stats: DashboardStats,
+    lowStockMedications: List<MedicationEntity>,
+    appointments: List<AppointmentEntity>,
     onNavigateTab: (Int) -> Unit,
     onQuickAddPatient: () -> Unit,
     onQuickAddInvoice: () -> Unit,
@@ -71,7 +73,7 @@ fun DashboardScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Welcome Header Banner
+        // ... (Header)
         item {
             Card(
                 modifier = Modifier
@@ -122,7 +124,7 @@ fun DashboardScreen(
                             .clickable { onNavigateTab(1) }
                             .testTag("stat_card_patients"),
                         title = "إجمالي المرضى",
-                        value = "${uiState.stats.totalPatients}",
+                        value = "${stats.totalPatients}",
                         subtitle = "مرضى مسجلين",
                         icon = Icons.Default.People,
                         containerColor = Color(0xFFE0F2FE),
@@ -135,7 +137,7 @@ fun DashboardScreen(
                             .clickable { onNavigateTab(3) }
                             .testTag("stat_card_revenue"),
                         title = "إيرادات اليوم",
-                        value = "${uiState.stats.todayRevenue.toInt()} ر.س",
+                        value = "${stats.todayRevenue.toInt()} ر.س",
                         subtitle = "مقبوضات مالية",
                         icon = Icons.Default.MonetizationOn,
                         containerColor = Color(0xFFDCFCE7),
@@ -153,7 +155,7 @@ fun DashboardScreen(
                             .clickable { onNavigateTab(4) }
                             .testTag("stat_card_employees"),
                         title = "الطاقم الطبي",
-                        value = "${uiState.stats.totalEmployees}",
+                        value = "${stats.totalEmployees}",
                         subtitle = "أطباء وموظفين",
                         icon = Icons.Default.EventNote,
                         containerColor = Color(0xFFF3E8FF),
@@ -166,11 +168,11 @@ fun DashboardScreen(
                             .clickable { onNavigateTab(2) }
                             .testTag("stat_card_low_stock"),
                         title = "الأدوية المنخفضة",
-                        value = "${uiState.stats.lowStockCount}",
-                        subtitle = if (uiState.stats.lowStockCount > 0) "تنبيه مخزون!" else "المخزون ممتاز",
+                        value = "${stats.lowStockCount}",
+                        subtitle = if (stats.lowStockCount > 0) "تنبيه مخزون!" else "المخزون ممتاز",
                         icon = Icons.Default.Warning,
-                        containerColor = if (uiState.stats.lowStockCount > 0) Color(0xFFFFE4E6) else Color(0xFFE2E8F0),
-                        iconColor = if (uiState.stats.lowStockCount > 0) Color(0xFFE11D48) else Color(0xFF64748B)
+                        containerColor = if (stats.lowStockCount > 0) Color(0xFFFFE4E6) else Color(0xFFE2E8F0),
+                        iconColor = if (stats.lowStockCount > 0) Color(0xFFE11D48) else Color(0xFF64748B)
                     )
                 }
             }
@@ -224,7 +226,7 @@ fun DashboardScreen(
         }
 
         // Low Stock Alert Section
-        if (uiState.lowStockMedications.isNotEmpty()) {
+        if (lowStockMedications.isNotEmpty()) {
             item {
                 Card(
                     modifier = Modifier
@@ -248,7 +250,7 @@ fun DashboardScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "تنبيه: أدوية أوشكت على النفاد (${uiState.lowStockMedications.size})",
+                                    text = "تنبيه: أدوية أوشكت على النفاد (${lowStockMedications.size})",
                                     style = MaterialTheme.typography.titleSmall.copy(
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF9F1239)
@@ -267,7 +269,7 @@ fun DashboardScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        uiState.lowStockMedications.take(3).forEach { med ->
+                        lowStockMedications.take(3).forEach { med ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -331,14 +333,14 @@ fun DashboardScreen(
                         }
                     }
 
-                    if (uiState.appointments.isEmpty()) {
+                    if (appointments.isEmpty()) {
                         Text(
                             text = "لا توجد مواعيد مسجلة حالياً.",
                             style = MaterialTheme.typography.bodyMedium.copy(color = Color.Gray),
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                     } else {
-                        uiState.appointments.take(3).forEach { appt ->
+                        appointments.take(3).forEach { appt ->
                             AppointmentItemSimple(appt = appt)
                         }
                     }
@@ -347,6 +349,7 @@ fun DashboardScreen(
         }
     }
 }
+
 
 @Composable
 fun StatCard(

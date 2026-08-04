@@ -40,7 +40,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.ui.MedicalViewModel
+import com.example.ui.viewmodels.AppointmentsViewModel
+import com.example.ui.viewmodels.DashboardViewModel
+import com.example.ui.viewmodels.InvoicesViewModel
+import com.example.ui.viewmodels.MainViewModel
+import com.example.ui.viewmodels.MedicalViewModelFactory
+import com.example.ui.viewmodels.MedicationsViewModel
+import com.example.ui.viewmodels.PatientsViewModel
+import com.example.ui.viewmodels.StaffViewModel
 import com.example.ui.screens.AppointmentsScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.EmployeesScreen
@@ -65,14 +72,24 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MedicalAppContent(viewModel: MedicalViewModel = viewModel()) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
+fun MedicalAppContent() {
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as MedicalApp
+    val repository = app.repository
+    val factory = MedicalViewModelFactory(repository)
 
-    var showQuickPatientDialog by remember { mutableStateOf(false) }
-    var showQuickInvoiceDialog by remember { mutableStateOf(false) }
-    var showQuickMedicationDialog by remember { mutableStateOf(false) }
-    var showQuickAppointmentDialog by remember { mutableStateOf(false) }
+    val mainViewModel: MainViewModel = viewModel()
+    val patientsViewModel: PatientsViewModel = viewModel(factory = factory)
+    val staffViewModel: StaffViewModel = viewModel(factory = factory)
+    val medicationsViewModel: MedicationsViewModel = viewModel(factory = factory)
+    val invoicesViewModel: InvoicesViewModel = viewModel(factory = factory)
+    val appointmentsViewModel: AppointmentsViewModel = viewModel(factory = factory)
+    val dashboardViewModel: DashboardViewModel = viewModel(factory = factory)
+
+    val selectedTab by mainViewModel.selectedTab.collectAsStateWithLifecycle()
+    val searchQuery by mainViewModel.searchQuery.collectAsStateWithLifecycle()
+    val userMessage by mainViewModel.userMessage.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
 
     val navItems = listOf(
         NavItem("الرئيسية", Icons.Default.Dashboard, "nav_dashboard"),
@@ -83,10 +100,10 @@ fun MedicalAppContent(viewModel: MedicalViewModel = viewModel()) {
         NavItem("المواعيد", Icons.Default.CalendarMonth, "nav_appointments")
     )
 
-    LaunchedEffect(uiState.userMessage) {
-        uiState.userMessage?.let { msg ->
+    LaunchedEffect(userMessage) {
+        userMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
-            viewModel.clearUserMessage()
+            mainViewModel.clearUserMessage()
         }
     }
 
@@ -112,7 +129,7 @@ fun MedicalAppContent(viewModel: MedicalViewModel = viewModel()) {
                 },
                 actions = {
                     IconButton(
-                        onClick = { viewModel.refreshStats() },
+                        onClick = { dashboardViewModel.refreshStats() },
                         modifier = Modifier.testTag("btn_refresh_app")
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = "تحديث البيانات")
@@ -130,10 +147,10 @@ fun MedicalAppContent(viewModel: MedicalViewModel = viewModel()) {
             ) {
                 navItems.forEachIndexed { index, item ->
                     NavigationBarItem(
-                        selected = uiState.selectedTab == index,
-                        onClick = { viewModel.selectTab(index) },
+                        selected = selectedTab == index,
+                        onClick = { mainViewModel.selectTab(index) },
                         icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label, fontWeight = if (uiState.selectedTab == index) FontWeight.Bold else FontWeight.Normal) },
+                        label = { Text(item.label, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal) },
                         modifier = Modifier.testTag(item.tag)
                     )
                 }
@@ -146,60 +163,96 @@ fun MedicalAppContent(viewModel: MedicalViewModel = viewModel()) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (uiState.selectedTab) {
-                0 -> DashboardScreen(
-                    uiState = uiState,
-                    onNavigateTab = { viewModel.selectTab(it) },
-                    onQuickAddPatient = { viewModel.selectTab(1) },
-                    onQuickAddInvoice = { viewModel.selectTab(3) },
-                    onQuickAddMedication = { viewModel.selectTab(2) },
-                    onQuickAddAppointment = { viewModel.selectTab(5) },
-                    onRestockMedication = { med -> viewModel.restockMedication(med, 10) }
-                )
-                1 -> PatientsScreen(
-                    uiState = uiState,
-                    onSearchChange = { viewModel.onSearchQueryChange(it) },
-                    onAddPatient = { name, phone, birth, blood, allergies ->
-                        viewModel.addPatient(name, phone, birth, blood, allergies)
-                    },
-                    onDeletePatient = { viewModel.deletePatient(it) }
-                )
-                2 -> PharmacyScreen(
-                    uiState = uiState,
-                    onSearchChange = { viewModel.onSearchQueryChange(it) },
-                    onAddMedication = { name, cat, qty, exp, price, thresh ->
-                        viewModel.addMedication(name, cat, qty, exp, price, thresh)
-                    },
-                    onRestock = { med, qty -> viewModel.restockMedication(med, qty) },
-                    onDeleteMedication = { viewModel.deleteMedication(it) }
-                )
-                3 -> InvoicesScreen(
-                    uiState = uiState,
-                    onSearchChange = { viewModel.onSearchQueryChange(it) },
-                    onAddInvoice = { patient, total, paid, status, items ->
-                        viewModel.addInvoice(patient, total, paid, status, items)
-                    },
-                    onDeleteInvoice = { viewModel.deleteInvoice(it) }
-                )
-                4 -> EmployeesScreen(
-                    uiState = uiState,
-                    onSearchChange = { viewModel.onSearchQueryChange(it) },
-                    onAddEmployee = { name, pos, salary, phone ->
-                        viewModel.addEmployee(name, pos, salary, phone)
-                    },
-                    onToggleActive = { viewModel.toggleEmployeeActive(it) },
-                    onDeleteEmployee = { viewModel.deleteEmployee(it) }
-                )
-                5 -> AppointmentsScreen(
-                    uiState = uiState,
-                    onSearchChange = { viewModel.onSearchQueryChange(it) },
-                    onAddAppointment = { patient, doctor, date, time, dept, notes ->
-                        viewModel.addAppointment(patient, doctor, date, time, dept, notes)
-                    },
-                    onUpdateStatus = { appt, status -> viewModel.updateAppointmentStatus(appt, status) },
-                    onDeleteAppointment = { viewModel.deleteAppointment(it) }
-                )
+            when (selectedTab) {
+                0 -> {
+                    val stats by dashboardViewModel.stats.collectAsStateWithLifecycle()
+                    val lowStockMeds by medicationsViewModel.lowStockMedications.collectAsStateWithLifecycle()
+                    val recentAppts by appointmentsViewModel.appointments.collectAsStateWithLifecycle()
+                    DashboardScreen(
+                        stats = stats,
+                        lowStockMedications = lowStockMeds,
+                        appointments = recentAppts,
+                        onNavigateTab = { mainViewModel.selectTab(it) },
+                        onQuickAddPatient = { mainViewModel.selectTab(1) },
+                        onQuickAddInvoice = { mainViewModel.selectTab(3) },
+                        onQuickAddMedication = { mainViewModel.selectTab(2) },
+                        onQuickAddAppointment = { mainViewModel.selectTab(5) },
+                        onRestockMedication = { med -> medicationsViewModel.restockMedication(med, 10) { mainViewModel.showMessage(it) } }
+                    )
+                }
+                1 -> {
+                    val patients by patientsViewModel.patients.collectAsStateWithLifecycle()
+                    PatientsScreen(
+                        patients = patients,
+                        searchQuery = searchQuery,
+                        onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                        onAddPatient = { name, phone, birth, blood, allergies ->
+                            patientsViewModel.addPatient(name, phone, birth, blood, allergies) { mainViewModel.showMessage(it) }
+                        },
+                        onDeletePatient = { patientsViewModel.deletePatient(it) { mainViewModel.showMessage(it) } }
+                    )
+                }
+                2 -> {
+                    val meds by medicationsViewModel.medications.collectAsStateWithLifecycle()
+                    val lowStockMeds by medicationsViewModel.lowStockMedications.collectAsStateWithLifecycle()
+                    PharmacyScreen(
+                        medications = meds,
+                        lowStockMedications = lowStockMeds,
+                        searchQuery = searchQuery,
+                        onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                        onAddMedication = { name, cat, qty, exp, price, thresh ->
+                            medicationsViewModel.addMedication(name, cat, qty, exp, price, thresh) { mainViewModel.showMessage(it) }
+                        },
+                        onRestock = { med, qty -> medicationsViewModel.restockMedication(med, qty) { mainViewModel.showMessage(it) } },
+                        onDeleteMedication = { medicationsViewModel.deleteMedication(it) { mainViewModel.showMessage(it) } }
+                    )
+                }
+                3 -> {
+                    val invoices by invoicesViewModel.invoices.collectAsStateWithLifecycle()
+                    val patients by patientsViewModel.patients.collectAsStateWithLifecycle()
+                    InvoicesScreen(
+                        invoices = invoices,
+                        patients = patients.map { it.fullName },
+                        searchQuery = searchQuery,
+                        onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                        onAddInvoice = { patient, total, paid, status, items ->
+                            invoicesViewModel.addInvoice(patient, total, paid, status, items) { mainViewModel.showMessage(it) }
+                        },
+                        onDeleteInvoice = { invoicesViewModel.deleteInvoice(it) { mainViewModel.showMessage(it) } }
+                    )
+                }
+                4 -> {
+                    val employees by staffViewModel.employees.collectAsStateWithLifecycle()
+                    EmployeesScreen(
+                        employees = employees,
+                        searchQuery = searchQuery,
+                        onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                        onAddEmployee = { name, pos, salary, phone ->
+                            staffViewModel.addEmployee(name, pos, salary, phone) { mainViewModel.showMessage(it) }
+                        },
+                        onToggleActive = { staffViewModel.toggleEmployeeActive(it) { mainViewModel.showMessage(it) } },
+                        onDeleteEmployee = { staffViewModel.deleteEmployee(it) { mainViewModel.showMessage(it) } }
+                    )
+                }
+                5 -> {
+                    val appts by appointmentsViewModel.appointments.collectAsStateWithLifecycle()
+                    val patients by patientsViewModel.patients.collectAsStateWithLifecycle()
+                    val employees by staffViewModel.employees.collectAsStateWithLifecycle()
+                    AppointmentsScreen(
+                        appointments = appts,
+                        patients = patients,
+                        employees = employees,
+                        searchQuery = searchQuery,
+                        onSearchChange = { mainViewModel.onSearchQueryChange(it) },
+                        onAddAppointment = { patient, doctor, date, time, dept, notes ->
+                            appointmentsViewModel.addAppointment(patient, doctor, date, time, dept, notes) { mainViewModel.showMessage(it) }
+                        },
+                        onUpdateStatus = { appt, status -> appointmentsViewModel.updateAppointmentStatus(appt, status) { mainViewModel.showMessage(it) } },
+                        onDeleteAppointment = { appointmentsViewModel.deleteAppointment(it) { mainViewModel.showMessage(it) } }
+                    )
+                }
             }
         }
     }
 }
+

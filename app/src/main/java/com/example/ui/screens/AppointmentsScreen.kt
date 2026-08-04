@@ -52,11 +52,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.AppointmentEntity
-import com.example.ui.MainUiState
+
+import com.example.data.local.EmployeeEntity
+import com.example.data.local.PatientEntity
 
 @Composable
 fun AppointmentsScreen(
-    uiState: MainUiState,
+    appointments: List<AppointmentEntity>,
+    patients: List<PatientEntity>,
+    employees: List<EmployeeEntity>,
+    searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddAppointment: (String, String, String, String, String, String?) -> Unit,
     onUpdateStatus: (AppointmentEntity, String) -> Unit,
@@ -67,10 +72,10 @@ fun AppointmentsScreen(
 
     val statusOptions = listOf("الكل", "قيد الانتظار", "مؤكد", "مكتمل", "ملغى")
 
-    val filteredAppointments = uiState.appointments.filter { appt ->
-        val matchesSearch = appt.patientName.contains(uiState.searchQuery, ignoreCase = true) ||
-                appt.doctorName.contains(uiState.searchQuery, ignoreCase = true) ||
-                appt.department.contains(uiState.searchQuery, ignoreCase = true)
+    val filteredAppointments = appointments.filter { appt ->
+        val matchesSearch = appt.patientName.contains(searchQuery, ignoreCase = true) ||
+                appt.doctorName.contains(searchQuery, ignoreCase = true) ||
+                appt.department.contains(searchQuery, ignoreCase = true)
         val matchesStatus = selectedStatusFilter == "الكل" || appt.status == selectedStatusFilter
         matchesSearch && matchesStatus
     }
@@ -90,7 +95,7 @@ fun AppointmentsScreen(
 
             // Search Bar
             OutlinedTextField(
-                value = uiState.searchQuery,
+                value = searchQuery,
                 onValueChange = onSearchChange,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -100,6 +105,7 @@ fun AppointmentsScreen(
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
             )
+
 
             // Status Filter Chips
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -160,8 +166,8 @@ fun AppointmentsScreen(
         // Add Appointment Dialog
         if (showAddDialog) {
             AddAppointmentDialog(
-                patients = uiState.patients.map { it.fullName },
-                doctors = uiState.employees.filter { it.position == "طبيب" }.map { it.fullName },
+                patients = patients.map { it.fullName },
+                doctors = employees.filter { it.position == "طبيب" }.map { it.fullName },
                 onDismiss = { showAddDialog = false },
                 onConfirm = { patient, doctor, date, time, dept, notes ->
                     onAddAppointment(patient, doctor, date, time, dept, notes)
