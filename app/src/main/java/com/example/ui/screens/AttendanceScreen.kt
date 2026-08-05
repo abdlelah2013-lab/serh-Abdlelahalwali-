@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
@@ -16,12 +17,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.AttendanceEntity
 import com.example.data.local.EmployeeEntity
 import java.text.SimpleDateFormat
 import java.util.*
+import com.example.ui.components.FingerprintScannerDialog
+import com.example.util.ExcelExporter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,8 +36,20 @@ fun AttendanceScreen(
     onRecordFingerprint: (EmployeeEntity) -> Unit,
     requestBiometricAuth: (title: String, subtitle: String, onSuccess: () -> Unit) -> Unit
 ) {
+    val context = LocalContext.current
     var showScanDialog by remember { mutableStateOf(false) }
     val timeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
+
+    if (showScanDialog) {
+        FingerprintScannerDialog(
+            employees = employees,
+            onDismiss = { showScanDialog = false },
+            onSelectEmployee = {
+                onRecordFingerprint(it)
+                showScanDialog = false
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -40,11 +57,25 @@ fun AttendanceScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "نظام البصمة والحضور 🕒",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "نظام البصمة والحضور 🕒",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            
+            IconButton(onClick = { ExcelExporter.exportStaffData(context, employees, attendanceList) }) {
+                Icon(
+                    imageVector = Icons.Default.FileDownload,
+                    contentDescription = "تصدير السجل",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -94,22 +125,6 @@ fun AttendanceScreen(
             }
         }
     }
-
-    if (showScanDialog) {
-        ScanFingerprintDialog(
-            employees = employees.filter { it.isActive },
-            onDismiss = { showScanDialog = false },
-            onSelectEmployee = { emp ->
-                requestBiometricAuth(
-                    "تسجيل البصمة للموظف",
-                    "يرجى مسح البصمة للموظف ${emp.fullName} للمتابعة"
-                ) {
-                    onRecordFingerprint(emp)
-                    showScanDialog = false
-                }
-            }
-        )
-    }
 }
 
 @Composable
@@ -152,113 +167,4 @@ fun AttendanceItem(record: AttendanceEntity, timeFormat: SimpleDateFormat) {
     }
 }
 
-@Composable
-fun ScanFingerprintDialog(
-    employees: List<EmployeeEntity>,
-    onDismiss: () -> Unit,
-    onSelectEmployee: (EmployeeEntity) -> Unit
-) {
-    var selectedEmp by remember { mutableStateOf<EmployeeEntity?>(null) }
-    
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { 
-            Text(
-                if (selectedEmp == null) "اختر الموظف للمسح" else "ضع الإصبع على الحساس",
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (selectedEmp == null) {
-                    LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                        items(employees) { emp ->
-                            ListItem(
-                                headlineContent = { Text(emp.fullName) },
-                                supportingContent = { Text(emp.position) },
-                                leadingContent = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.Fingerprint, contentDescription = null)
-                                    }
-                                },
-                                modifier = Modifier.clickable { selectedEmp = emp }
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(vertical = 24.dp)
-                    ) {
-                        Text(
-                            text = selectedEmp?.fullName ?: "",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        
-                        // Scanner Visual
-                        Box(
-                            modifier = Modifier
-                                .size(120.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
-                                .clickable { onSelectEmployee(selectedEmp!!) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Fingerprint,
-                                contentDescription = null,
-                                modifier = Modifier.size(80.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            
-                            // Pulse Animation Placeholder (simulated with a border)
-                            Box(
-                                modifier = Modifier
-                                    .size(110.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Transparent)
-                                    .padding(2.dp)
-                            ) {
-                                Surface(
-                                    modifier = Modifier.fillMaxSize(),
-                                    shape = CircleShape,
-                                    color = Color.Transparent,
-                                    border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                                ) {}
-                            }
-                        }
-                        
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Text(
-                            text = "اضغط على البصمة للمحاكاة",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color.Gray
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (selectedEmp != null) {
-                TextButton(onClick = { selectedEmp = null }) {
-                    Text("رجوع للقائمة")
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء") }
-        }
-    )
-}
 

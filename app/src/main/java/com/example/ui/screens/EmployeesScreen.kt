@@ -21,9 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedButton
@@ -32,6 +34,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -46,21 +49,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.local.AttendanceEntity
 import com.example.data.local.EmployeeEntity
+import com.example.util.ExcelExporter
 
 @Composable
 fun EmployeesScreen(
     employees: List<EmployeeEntity>,
+    attendance: List<AttendanceEntity>,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onAddEmployee: (String, String, Double, String, String) -> Unit,
     onToggleActive: (EmployeeEntity) -> Unit,
     onDeleteEmployee: (Long) -> Unit
 ) {
+    val context = LocalContext.current
     var showAddDialog by remember { mutableStateOf(false) }
     var selectedPositionFilter by remember { mutableStateOf("الكل") }
 
@@ -83,10 +91,27 @@ fun EmployeesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
-            Text(
-                text = "إدارة الكادر الطبي والموظفين 👨‍⚕️",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "إدارة الكادر والموظفين 👨‍⚕️",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
+
+                OutlinedButton(
+                    onClick = { ExcelExporter.exportStaffData(context, employees, attendance) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF16A34A)),
+                    modifier = Modifier.testTag("export_excel_button")
+                ) {
+                    Icon(Icons.Default.FileDownload, contentDescription = null)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("تصدير Excel", fontSize = 12.sp)
+                }
+            }
 
             // Total Salary Budget Card
             Card(

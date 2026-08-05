@@ -28,7 +28,8 @@ import com.example.R
 @Composable
 fun LoginScreen(
     onLogin: (String, String) -> Unit,
-    onBiometricLogin: () -> Unit
+    onBiometricLogin: () -> Unit,
+    onAttendanceClick: () -> Unit
 ) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -134,18 +135,30 @@ fun LoginScreen(
                             Text("تسجيل الدخول", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         OutlinedButton(
-                            onClick = onBiometricLogin,
+                            onClick = onAttendanceClick,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.secondary
+                            )
                         ) {
                             Icon(Icons.Default.Fingerprint, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("استخدام البصمة", fontSize = 16.sp)
+                            Text("تسجيل حضور / انصراف (بصمة)", fontSize = 16.sp)
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        TextButton(
+                            onClick = onBiometricLogin,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("دخول سريع للبصمة للمدراء", fontSize = 14.sp)
                         }
                     }
                 }

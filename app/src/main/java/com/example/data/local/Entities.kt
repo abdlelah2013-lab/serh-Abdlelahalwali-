@@ -12,7 +12,9 @@ data class PatientEntity(
     val birthDate: String,
     val bloodType: String,
     val allergies: String?,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false,
+    val lastUpdated: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "employees")
@@ -25,7 +27,9 @@ data class EmployeeEntity(
     val salary: Double,
     val hireDate: String,
     val phone: String,
-    val isActive: Boolean = true
+    val isActive: Boolean = true,
+    val isSynced: Boolean = false,
+    val lastUpdated: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "user_accounts")
@@ -37,7 +41,9 @@ data class UserAccountEntity(
     val passwordHash: String,
     val role: String, // مدير النظام, إداري, موظف
     val lastLogin: Long = 0,
-    val isFirstLogin: Boolean = false
+    val isFirstLogin: Boolean = false,
+    val isSynced: Boolean = false,
+    val lastUpdated: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "attendance")
@@ -49,7 +55,9 @@ data class AttendanceEntity(
     val checkInTime: Long,
     val checkOutTime: Long? = null,
     val date: String, // YYYY-MM-DD
-    val type: String = "بصمة" // بصمة, يدوي
+    val type: String = "بصمة", // بصمة, يدوي
+    val isSynced: Boolean = false,
+    val lastUpdated: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "medications")
@@ -61,7 +69,9 @@ data class MedicationEntity(
     val quantity: Int,
     val expiryDate: String,
     val price: Double,
-    val threshold: Int = 10
+    val threshold: Int = 10,
+    val isSynced: Boolean = false,
+    val lastUpdated: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "invoices")
@@ -74,7 +84,9 @@ data class InvoiceEntity(
     val paidAmount: Double,
     val status: String, // "مدفوع", "جزئي", "غير مدفوع"
     val date: String,
-    val itemsJson: String
+    val itemsJson: String,
+    val isSynced: Boolean = false,
+    val lastUpdated: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "appointments")
@@ -89,7 +101,9 @@ data class AppointmentEntity(
     val time: String,
     val department: String,
     val status: String, // "مؤكد", "قيد الانتظار", "مكتمل", "ملغى"
-    val notes: String? = null
+    val notes: String? = null,
+    val isSynced: Boolean = false,
+    val lastUpdated: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "lab_results")
@@ -103,5 +117,7 @@ data class LabResultEntity(
     val normalRange: String,
     val date: String,
     val doctorName: String,
-    val status: String // "نهائي", "مبدئي", "قيد المعالجة"
+    val status: String, // "نهائي", "مبدئي", "قيد المعالجة"
+    val isSynced: Boolean = false,
+    val lastUpdated: Long = System.currentTimeMillis()
 )

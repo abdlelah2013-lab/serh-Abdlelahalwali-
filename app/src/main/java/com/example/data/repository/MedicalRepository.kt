@@ -16,9 +16,13 @@ import com.example.data.local.UserAccountDao
 import com.example.data.local.UserAccountEntity
 import com.example.data.local.PatientDao
 import com.example.data.local.PatientEntity
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.util.concurrent.TimeUnit
 
 data class DashboardStats(
     val totalPatients: Int = 0,
@@ -40,6 +44,162 @@ class MedicalRepository(
     private val userAccountDao: UserAccountDao,
     private val attendanceDao: AttendanceDao
 ) {
+    private val db = FirebaseFirestore.getInstance()
+
+    suspend fun ensureInitialData() = withContext(Dispatchers.IO) {
+        if (userAccountDao.getCount() == 0) {
+            seedData()
+        }
+    }
+
+    private suspend fun seedData() {
+        // Seed Admin User
+        val admin = UserAccountEntity(
+            employeeId = null,
+            username = "admin",
+            passwordHash = "admin123", // In real app, use hashing
+            role = "مدير النظام"
+        )
+        userAccountDao.insertUser(admin)
+
+        // Seed Employees with Roles and Salaries
+        val employees = listOf(
+            EmployeeEntity(fullName = "د. أحمد علي", position = "طبيب عام", role = "إداري", salary = 15000.0, phone = "0501234567", hireDate = "2023-01-01"),
+            EmployeeEntity(fullName = "سارة محمد", position = "ممرضة رئيسية", role = "موظف", salary = 8000.0, phone = "0507654321", hireDate = "2023-02-15"),
+            EmployeeEntity(fullName = "خالد حسن", position = "محاسب", role = "موظف", salary = 7500.0, phone = "0501112223", hireDate = "2023-03-10")
+        )
+        employees.forEach { employeeDao.insertEmployee(it) }
+
+        // Seed Medications
+        val meds = listOf(
+            MedicationEntity(name = "باندول", category = "مسكن", quantity = 100, expiryDate = "2026-12-01", price = 15.0, threshold = 20),
+            MedicationEntity(name = "أوميبرازول", category = "معدة", quantity = 50, expiryDate = "2025-10-15", price = 45.0, threshold = 10),
+            MedicationEntity(name = "أوجمينتين", category = "مضاد حيوي", quantity = 30, expiryDate = "2025-05-20", price = 85.0, threshold = 5)
+        )
+        meds.forEach { medicationDao.insertMedication(it) }
+        
+        // Initial Sync after seeding
+        syncWithFirestore()
+    }
+
+    suspend fun syncWithFirestore() = withContext(Dispatchers.IO) {
+        try {
+            syncPatients()
+            syncAppointments()
+            syncMedications()
+            syncInvoices()
+            syncEmployees()
+            syncAttendance()
+            syncLabResults()
+            syncUserAccounts()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private suspend fun syncPatients() {
+        val unsynced = patientDao.getUnsyncedPatients()
+        unsynced.forEach { patient ->
+            try {
+                db.collection("patients").document(patient.id.toString())
+                    .set(patient, SetOptions.merge()).await()
+                patientDao.updatePatient(patient.copy(isSynced = true))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private suspend fun syncAppointments() {
+        val unsynced = appointmentDao.getUnsyncedAppointments()
+        unsynced.forEach { appointment ->
+            try {
+                db.collection("appointments").document(appointment.id.toString())
+                    .set(appointment, SetOptions.merge()).await()
+                appointmentDao.updateAppointment(appointment.copy(isSynced = true))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private suspend fun syncMedications() {
+        val unsynced = medicationDao.getUnsyncedMedications()
+        unsynced.forEach { med ->
+            try {
+                db.collection("medications").document(med.id.toString())
+                    .set(med, SetOptions.merge()).await()
+                medicationDao.updateMedication(med.copy(isSynced = true))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private suspend fun syncInvoices() {
+        val unsynced = invoiceDao.getUnsyncedInvoices()
+        unsynced.forEach { invoice ->
+            try {
+                db.collection("invoices").document(invoice.id.toString())
+                    .set(invoice, SetOptions.merge()).await()
+                invoiceDao.updateInvoice(invoice.copy(isSynced = true))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private suspend fun syncEmployees() {
+        val unsynced = employeeDao.getUnsyncedEmployees()
+        unsynced.forEach { emp ->
+            try {
+                db.collection("employees").document(emp.id.toString())
+                    .set(emp, SetOptions.merge()).await()
+                employeeDao.updateEmployee(emp.copy(isSynced = true))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private suspend fun syncAttendance() {
+        val unsynced = attendanceDao.getUnsyncedAttendance()
+        unsynced.forEach { attendance ->
+            try {
+                db.collection("attendance").document(attendance.id.toString())
+                    .set(attendance, SetOptions.merge()).await()
+                attendanceDao.updateAttendance(attendance.copy(isSynced = true))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private suspend fun syncLabResults() {
+        val unsynced = labResultDao.getUnsyncedLabResults()
+        unsynced.forEach { lab ->
+            try {
+                db.collection("lab_results").document(lab.id.toString())
+                    .set(lab, SetOptions.merge()).await()
+                labResultDao.insertLabResult(lab.copy(isSynced = true))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private suspend fun syncUserAccounts() {
+        val unsynced = userAccountDao.getUnsyncedUsers()
+        unsynced.forEach { user ->
+            try {
+                db.collection("user_accounts").document(user.id.toString())
+                    .set(user, SetOptions.merge()).await()
+                userAccountDao.updateUser(user.copy(isSynced = true))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
 
     val allPatients: Flow<List<PatientEntity>> = patientDao.getAllPatients()
     val allEmployees: Flow<List<EmployeeEntity>> = employeeDao.getAllEmployees()
@@ -73,11 +233,13 @@ class MedicalRepository(
 
     // Patients CRUD
     suspend fun addPatient(patient: PatientEntity): Long = withContext(Dispatchers.IO) {
-        patientDao.insertPatient(patient)
+        val updatedPatient = patient.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        patientDao.insertPatient(updatedPatient)
     }
 
     suspend fun updatePatient(patient: PatientEntity) = withContext(Dispatchers.IO) {
-        patientDao.updatePatient(patient)
+        val updatedPatient = patient.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        patientDao.updatePatient(updatedPatient)
     }
 
     suspend fun deletePatient(id: Long) = withContext(Dispatchers.IO) {
@@ -86,11 +248,13 @@ class MedicalRepository(
 
     // Employees CRUD
     suspend fun addEmployee(employee: EmployeeEntity): Long = withContext(Dispatchers.IO) {
-        employeeDao.insertEmployee(employee)
+        val updatedEmployee = employee.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        employeeDao.insertEmployee(updatedEmployee)
     }
 
     suspend fun updateEmployee(employee: EmployeeEntity) = withContext(Dispatchers.IO) {
-        employeeDao.updateEmployee(employee)
+        val updatedEmployee = employee.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        employeeDao.updateEmployee(updatedEmployee)
     }
 
     suspend fun deleteEmployee(id: Long) = withContext(Dispatchers.IO) {
@@ -99,11 +263,13 @@ class MedicalRepository(
 
     // Medications CRUD
     suspend fun addMedication(medication: MedicationEntity): Long = withContext(Dispatchers.IO) {
-        medicationDao.insertMedication(medication)
+        val updatedMedication = medication.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        medicationDao.insertMedication(updatedMedication)
     }
 
     suspend fun updateMedication(medication: MedicationEntity) = withContext(Dispatchers.IO) {
-        medicationDao.updateMedication(medication)
+        val updatedMedication = medication.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        medicationDao.updateMedication(updatedMedication)
     }
 
     suspend fun deleteMedication(id: Long) = withContext(Dispatchers.IO) {
@@ -112,11 +278,13 @@ class MedicalRepository(
 
     // Invoices CRUD
     suspend fun addInvoice(invoice: InvoiceEntity): Long = withContext(Dispatchers.IO) {
-        invoiceDao.insertInvoice(invoice)
+        val updatedInvoice = invoice.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        invoiceDao.insertInvoice(updatedInvoice)
     }
 
     suspend fun updateInvoice(invoice: InvoiceEntity) = withContext(Dispatchers.IO) {
-        invoiceDao.updateInvoice(invoice)
+        val updatedInvoice = invoice.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        invoiceDao.updateInvoice(updatedInvoice)
     }
 
     suspend fun deleteInvoice(id: Long) = withContext(Dispatchers.IO) {
@@ -125,11 +293,13 @@ class MedicalRepository(
 
     // Appointments CRUD
     suspend fun addAppointment(appointment: AppointmentEntity): Long = withContext(Dispatchers.IO) {
-        appointmentDao.insertAppointment(appointment)
+        val updatedAppointment = appointment.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        appointmentDao.insertAppointment(updatedAppointment)
     }
 
     suspend fun updateAppointment(appointment: AppointmentEntity) = withContext(Dispatchers.IO) {
-        appointmentDao.updateAppointment(appointment)
+        val updatedAppointment = appointment.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        appointmentDao.updateAppointment(updatedAppointment)
     }
 
     suspend fun deleteAppointment(id: Long) = withContext(Dispatchers.IO) {
@@ -137,7 +307,8 @@ class MedicalRepository(
     }
 
     suspend fun insertLabResult(labResult: LabResultEntity) = withContext(Dispatchers.IO) {
-        labResultDao.insertLabResult(labResult)
+        val updatedLabResult = labResult.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        labResultDao.insertLabResult(updatedLabResult)
     }
 
     suspend fun deleteLabResult(id: Long) = withContext(Dispatchers.IO) {
@@ -150,16 +321,19 @@ class MedicalRepository(
     }
 
     suspend fun updateUserAccount(user: UserAccountEntity) = withContext(Dispatchers.IO) {
-        userAccountDao.updateUser(user)
+        val updatedUser = user.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        userAccountDao.updateUser(updatedUser)
     }
 
     // Attendance
     suspend fun recordAttendance(attendance: AttendanceEntity) = withContext(Dispatchers.IO) {
-        attendanceDao.insertAttendance(attendance)
+        val updatedAttendance = attendance.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        attendanceDao.insertAttendance(updatedAttendance)
     }
 
     suspend fun updateAttendance(attendance: AttendanceEntity) = withContext(Dispatchers.IO) {
-        attendanceDao.updateAttendance(attendance)
+        val updatedAttendance = attendance.copy(isSynced = false, lastUpdated = System.currentTimeMillis())
+        attendanceDao.updateAttendance(updatedAttendance)
     }
 
     suspend fun getAttendanceByEmployeeAndDate(employeeId: Long, date: String): AttendanceEntity? = withContext(Dispatchers.IO) {

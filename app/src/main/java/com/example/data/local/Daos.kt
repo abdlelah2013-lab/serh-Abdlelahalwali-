@@ -26,6 +26,9 @@ interface PatientDao {
 
     @Query("SELECT * FROM patients WHERE id = :id")
     suspend fun getPatientById(id: Long): PatientEntity?
+
+    @Query("SELECT * FROM patients WHERE isSynced = 0")
+    suspend fun getUnsyncedPatients(): List<PatientEntity>
 }
 
 @Dao
@@ -44,6 +47,9 @@ interface EmployeeDao {
 
     @Query("DELETE FROM employees WHERE id = :id")
     suspend fun deleteEmployeeById(id: Long)
+
+    @Query("SELECT * FROM employees WHERE isSynced = 0")
+    suspend fun getUnsyncedEmployees(): List<EmployeeEntity>
 }
 
 @Dao
@@ -68,6 +74,9 @@ interface MedicationDao {
 
     @Query("DELETE FROM medications WHERE id = :id")
     suspend fun deleteMedicationById(id: Long)
+
+    @Query("SELECT * FROM medications WHERE isSynced = 0")
+    suspend fun getUnsyncedMedications(): List<MedicationEntity>
 }
 
 @Dao
@@ -89,6 +98,9 @@ interface InvoiceDao {
 
     @Query("DELETE FROM invoices WHERE id = :id")
     suspend fun deleteInvoiceById(id: Long)
+
+    @Query("SELECT * FROM invoices WHERE isSynced = 0")
+    suspend fun getUnsyncedInvoices(): List<InvoiceEntity>
 }
 
 @Dao
@@ -110,6 +122,9 @@ interface AppointmentDao {
 
     @Query("DELETE FROM appointments WHERE id = :id")
     suspend fun deleteAppointmentById(id: Long)
+
+    @Query("SELECT * FROM appointments WHERE isSynced = 0")
+    suspend fun getUnsyncedAppointments(): List<AppointmentEntity>
 }
 
 @Dao
@@ -122,6 +137,9 @@ interface LabResultDao {
  
     @Query("DELETE FROM lab_results WHERE id = :id")
     suspend fun deleteLabResultById(id: Long)
+
+    @Query("SELECT * FROM lab_results WHERE isSynced = 0")
+    suspend fun getUnsyncedLabResults(): List<LabResultEntity>
 }
 
 @Dao
@@ -140,6 +158,9 @@ interface UserAccountDao {
 
     @Query("SELECT COUNT(*) FROM user_accounts")
     suspend fun getCount(): Int
+
+    @Query("SELECT * FROM user_accounts WHERE isSynced = 0")
+    suspend fun getUnsyncedUsers(): List<UserAccountEntity>
 }
 
 @Dao
@@ -158,4 +179,7 @@ interface AttendanceDao {
 
     @Query("SELECT * FROM attendance WHERE checkOutTime IS NULL")
     fun getActiveAttendance(): Flow<List<AttendanceEntity>>
+
+    @Query("SELECT * FROM attendance WHERE isSynced = 0")
+    suspend fun getUnsyncedAttendance(): List<AttendanceEntity>
 }

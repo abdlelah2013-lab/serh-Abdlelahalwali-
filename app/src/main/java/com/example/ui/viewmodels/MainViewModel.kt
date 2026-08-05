@@ -86,6 +86,25 @@ class MainViewModel(private val repository: MedicalRepository) : ViewModel() {
         _searchQuery.update { query }
     }
 
+    private val _isSyncing = MutableStateFlow(false)
+    val isSyncing = _isSyncing.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            repository.ensureInitialData()
+            _isSyncing.value = false
+        }
+    }
+
+    fun syncData() {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            repository.syncWithFirestore()
+            _isSyncing.value = false
+        }
+    }
+
     fun showMessage(message: String) {
         _userMessage.update { message }
     }

@@ -108,6 +108,9 @@ class MainActivity : FragmentActivity() {
             val isDarkMode by mainViewModel.isDarkMode.collectAsStateWithLifecycle()
 
             MedicalCenterTheme(darkTheme = isDarkMode) {
+                val staffViewModel: StaffViewModel = viewModel(factory = factory)
+                var showAttendanceScannerOnLogin by remember { mutableStateOf(false) }
+
                 if (isAuthenticated) {
                     MedicalAppContent(
                         mainViewModel,
@@ -137,8 +140,25 @@ class MainActivity : FragmentActivity() {
                             ) {
                                 mainViewModel.setAuthenticated(true)
                             }
+                        },
+                        onAttendanceClick = {
+                            showAttendanceScannerOnLogin = true
                         }
                     )
+
+                    if (showAttendanceScannerOnLogin) {
+                        val employees by staffViewModel.employees.collectAsStateWithLifecycle()
+                        com.example.ui.components.FingerprintScannerDialog(
+                            employees = employees,
+                            onDismiss = { showAttendanceScannerOnLogin = false },
+                            onSelectEmployee = { emp ->
+                                staffViewModel.recordFingerprint(emp) { msg ->
+                                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                                }
+                                showAttendanceScannerOnLogin = false
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -242,10 +262,15 @@ fun MedicalAppContent(
     val dashboardViewModel: DashboardViewModel = viewModel(factory = factory)
     val laboratoryViewModel: LaboratoryViewModel = viewModel(factory = factory)
 
+    LaunchedEffect(Unit) {
+        mainViewModel.syncData()
+    }
+
     val selectedTab by mainViewModel.selectedTab.collectAsStateWithLifecycle()
     val searchQuery by mainViewModel.searchQuery.collectAsStateWithLifecycle()
     val userMessage by mainViewModel.userMessage.collectAsStateWithLifecycle()
     val isDarkMode by mainViewModel.isDarkMode.collectAsStateWithLifecycle()
+    val isSyncing by mainViewModel.isSyncing.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -363,7 +388,12 @@ fun MedicalAppContent(
                             onQuickAddInvoice = { mainViewModel.selectTab(3) },
                             onQuickAddMedication = { mainViewModel.selectTab(2) },
                             onQuickAddAppointment = { mainViewModel.selectTab(5) },
-                            onRestockMedication = { med -> medicationsViewModel.restockMedication(med, 10) { mainViewModel.showMessage(it) } }
+                            onRestockMedication = { med -> medicationsViewModel.restockMedication(med, 10) { mainViewModel.showMessage(it) } },
+                            onSync = { 
+                                mainViewModel.syncData()
+                                mainViewModel.showMessage("بدء مزامنة البيانات مع السحابة...")
+                            },
+                            isSyncing = isSyncing
                         )
                     }
                     1 -> {
@@ -440,8 +470,10 @@ fun MedicalAppContent(
                     4 -> {
                         if (userRole == "مدير النظام" || userRole == "إداري") {
                             val employees by staffViewModel.employees.collectAsStateWithLifecycle()
+                            val attendance by staffViewModel.attendance.collectAsStateWithLifecycle()
                             EmployeesScreen(
                                 employees = employees,
+                                attendance = attendance,
                                 searchQuery = searchQuery,
                                 onSearchChange = { mainViewModel.onSearchQueryChange(it) },
                                 onAddEmployee = { name, pos, salary, phone, role ->
